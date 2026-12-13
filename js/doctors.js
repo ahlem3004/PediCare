@@ -54,12 +54,13 @@ PC.doctorsDirectory = (() => {
     </article>`;
   }
 
-  function grid({ gridId, countId, searchId, districtId, specialtyId, emptyAction = "", pageSize = 0 }) {
+  function grid({ gridId, countId, searchId, districtId, specialtyId, sortId, emptyAction = "", pageSize = 0 }) {
     const grid = document.getElementById(gridId);
     if (!grid) return;
     const search = searchId ? document.getElementById(searchId) : null;
     const district = districtId ? document.getElementById(districtId) : null;
     const specialty = specialtyId ? document.getElementById(specialtyId) : null;
+    const sort = sortId ? document.getElementById(sortId) : null;
     const count = countId ? document.getElementById(countId) : null;
     let limit = pageSize || 0;
 
@@ -67,7 +68,8 @@ PC.doctorsDirectory = (() => {
       const list = PC.pediatricians.search({
         query: search ? search.value : "",
         district: district ? district.value : "",
-        specialty: specialty ? specialty.value : ""
+        specialty: specialty ? specialty.value : "",
+        sort: sort ? sort.value : ""
       });
       if (count) count.innerHTML = `<b>${list.length}</b> pédiatre${list.length > 1 ? "s" : ""} trouvé${list.length > 1 ? "s" : ""}`;
       if (!list.length) {
@@ -100,6 +102,7 @@ PC.doctorsDirectory = (() => {
     if (search) search.addEventListener("input", U.debounce(render, 180));
     if (district) district.addEventListener("change", render);
     if (specialty) specialty.addEventListener("change", render);
+    if (sort) sort.addEventListener("change", render);
     grid.innerHTML = Array.from({ length: 3 }, cardSkeleton).join("");
     setTimeout(render, 120);
     return { render };

@@ -118,6 +118,7 @@
   .hero-float--b { right: -8px; }
   .hero-float--c { left: 4px; bottom: 6px; }
   .doctor-toolbar { gap: 9px; }
+  .doctor-toolbar .toolbar-count { flex: 1 0 100%; text-align: left; }
   .search-field { flex-basis: 100%; max-width: none; }
   .select-field { width: 100%; }
   .select-field select { width: 100%; min-width: 0; }

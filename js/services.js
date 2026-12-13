@@ -255,15 +255,25 @@
     }
     raw(id) { return repos.users.find(id); }
     publicList() { return this.all().sort((a, b) => b.experience - a.experience); }
-    search({ query = "", district = "", specialty = "" } = {}) {
+    search({ query = "", district = "", specialty = "", sort = "" } = {}) {
       const q = U.normalize(query);
-      return this.publicList().filter((doc) => {
+      const list = this.publicList().filter((doc) => {
         const haystack = U.normalize([doc.firstName, doc.lastName, doc.specialty, doc.district, doc.clinic, `dr ${doc.firstName} ${doc.lastName}`].join(" "));
         const matchQuery = !q || haystack.includes(q) || q.split(/\s+/).every((word) => haystack.includes(word));
         const matchDistrict = !district || doc.district === district;
         const matchSpecialty = !specialty || doc.specialty === specialty;
         return matchQuery && matchDistrict && matchSpecialty;
       });
+      if (!sort) return list;
+      const rating = (d) => this.ratings(d.id).average || 0;
+      const by = {
+        rating: (a, b) => rating(b) - rating(a) || (b.reviews || 0) - (a.reviews || 0),
+        fee: (a, b) => Number(a.fee || 0) - Number(b.fee || 0),
+        feeDesc: (a, b) => Number(b.fee || 0) - Number(a.fee || 0),
+        experience: (a, b) => Number(b.experience || 0) - Number(a.experience || 0),
+        name: (a, b) => String(a.lastName).localeCompare(String(b.lastName), "fr")
+      }[sort];
+      return by ? list.slice().sort(by) : list;
     }
     districts() { return [...new Set(this.all().map((d) => d.district))].sort(); }
     specialties() { return [...new Set(this.all().map((d) => d.specialty))].sort(); }

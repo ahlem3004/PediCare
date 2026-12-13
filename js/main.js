@@ -127,6 +127,7 @@ PC.home = (() => {
         message: `${result.values.name} : ${result.values.subject}`
       }));
       form.reset();
+      PC.ui.clearErrors(form);
       PC.ui.toast("Votre message a bien été enregistré (démonstration). L'équipe vous répondra rapidement.", "success", "Message envoyé");
       const note = form.querySelector("[data-contact-note]");
       if (note) note.textContent = "Message enregistré dans la boîte de démonstration de l'administrateur.";

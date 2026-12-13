@@ -185,7 +185,7 @@ par des vérifications dans **Chromium**.
 |---|---|---|
 | Fonctionnelle (77 tests) | Entités, repository, authentification, inscription, planning, réservation, anti-double-réservation, PDF (octets générés), évaluations, statistiques, réinitialisation, rendu des 10 pages | **77 / 77** |
 | Interactions (42 tests) | Événements de clic réels : filtres d'accueil, connexion, inscription, navigation des 4 tableaux de bord, annulation, ajout d'enfant, PDF, vérification de code, validation admin | **42 / 42** |
-| Régressions (19 tests) | Formats de téléphone, synchronisation des créneaux après modification du planning, préservation des créneaux réservés, codes tolérants, double réservation, persistance, réinitialisation | **19 / 19** |
+| Régressions (23 tests) | Formats de téléphone, synchronisation des créneaux après modification du planning, préservation des créneaux réservés, codes tolérants, double réservation, persistance, réinitialisation, tri de l'annuaire | **23 / 23** |
 
 Vérifications complémentaires réalisées dans Chromium :
 
@@ -203,7 +203,7 @@ Reproduire les suites (Node.js ≥ 18, jsdom installé) :
 ```bash
 node functional.js      # 77 tests
 node ui-flows.js        # 42 tests
-node regressions.js     # 19 tests
+node regressions.js     # 23 tests
 ```
 
 ---

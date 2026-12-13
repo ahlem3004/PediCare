@@ -48,6 +48,17 @@
             <i data-lucide="stethoscope"></i>
             <select id="specialtyFilter" aria-label="Filtrer par spécialité"></select>
           </div>
+          <div class="select-field">
+            <i data-lucide="arrow-up-down"></i>
+            <select id="sortFilter" aria-label="Trier les résultats">
+              <option value="">Tri : pertinence</option>
+              <option value="rating">Mieux notés</option>
+              <option value="fee">Tarif croissant</option>
+              <option value="feeDesc">Tarif décroissant</option>
+              <option value="experience">Plus d'expérience</option>
+              <option value="name">Nom (A → Z)</option>
+            </select>
+          </div>
           <div class="toolbar-count" id="doctorCount"></div>
         </div>
 
@@ -115,7 +126,8 @@
         countId: "doctorCount",
         searchId: "doctorSearch",
         districtId: "districtFilter",
-        specialtyId: "specialtyFilter"
+        specialtyId: "specialtyFilter",
+        sortId: "sortFilter"
       });
       PC.icons();
     });

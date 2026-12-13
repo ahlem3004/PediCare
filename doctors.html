@@ -1,0 +1,124 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Nos pédiatres à Tiaret — PediCare</title>
+  <meta name="description" content="Annuaire de démonstration des pédiatres de Tiaret : recherche par nom, filtre par quartier et par spécialité, fiches détaillées et prise de rendez-vous.">
+  <meta name="theme-color" content="#2563EB">
+  <link rel="icon" href="assets/img/favicon.svg" type="image/svg+xml">
+  <link rel="stylesheet" href="css/style.css">
+  <link rel="stylesheet" href="css/components.css">
+  <link rel="stylesheet" href="css/responsive.css">
+</head>
+<body>
+  <div id="layout-header"></div>
+
+  <main>
+    <section class="page-hero">
+      <div class="container page-hero-inner">
+        <div>
+          <div class="breadcrumb">
+            <a href="index.html">Accueil</a>
+            <i data-lucide="chevron-right"></i>
+            <b>Nos pédiatres</b>
+          </div>
+          <h1>Tous les pédiatres de <span class="text-blue">Tiaret</span></h1>
+          <p>Consultez les profils de démonstration, comparez les spécialités et les quartiers, puis réservez directement un créneau disponible.</p>
+        </div>
+        <div class="notice-bar" style="max-width:360px">
+          <i data-lucide="flask-conical"></i>
+          <span><strong>Données de démonstration.</strong> Ces pédiatres sont fictifs et servent uniquement à illustrer le projet universitaire.</span>
+        </div>
+      </div>
+    </section>
+
+    <section class="section section--pale">
+      <div class="container">
+        <div class="doctor-toolbar" style="margin-top:0">
+          <label class="search-field">
+            <i data-lucide="search"></i>
+            <input type="search" id="doctorSearch" placeholder="Rechercher un pédiatre par nom, spécialité, quartier…" aria-label="Rechercher un pédiatre">
+          </label>
+          <div class="select-field">
+            <i data-lucide="map-pin"></i>
+            <select id="districtFilter" aria-label="Filtrer par quartier"></select>
+          </div>
+          <div class="select-field">
+            <i data-lucide="stethoscope"></i>
+            <select id="specialtyFilter" aria-label="Filtrer par spécialité"></select>
+          </div>
+          <div class="toolbar-count" id="doctorCount"></div>
+        </div>
+
+        <div class="doctor-grid" id="doctorGrid"></div>
+
+        <div class="doctors-footer">
+          <p class="field-hint">
+            <i data-lucide="info" style="width:13px;height:13px;vertical-align:-2px"></i>
+            Besoin d'un compte pour votre cabinet ? Créez un
+            <a href="register.html?role=pediatre" class="text-blue">compte pédiatre</a> ou un
+            <a href="register.html?role=secretaire" class="text-blue">compte secrétaire</a> associé à un praticien.
+          </p>
+        </div>
+      </div>
+    </section>
+
+    <section class="section section--white">
+      <div class="container">
+        <div class="section-head section-head--center">
+          <span class="eyebrow eyebrow--center">Guide de la réservation</span>
+          <h2 class="section-title">Comment réserver chez un <em>pédiatre de Tiaret</em></h2>
+          <p class="section-sub">Le parcours complet est fonctionnel : sélection du praticien, choix du créneau, création du compte parent, fiche PDF et suivi dans votre espace.</p>
+        </div>
+        <div class="steps-grid" style="margin-top:40px">
+          <article class="step-card">
+            <span class="step-num">01</span>
+            <div class="step-icon"><i data-lucide="user-round-search"></i></div>
+            <h3>Comparez les profils</h3>
+            <p>Spécialité, quartier, tarif indicatif, expérience et avis de démonstration : choisissez le praticien adapté à votre enfant.</p>
+          </article>
+          <article class="step-card">
+            <span class="step-num">02</span>
+            <div class="step-icon teal"><i data-lucide="calendar-days"></i></div>
+            <h3>Choisissez un créneau</h3>
+            <p>Les créneaux libres sont affichés sur 7 jours. Les créneaux déjà réservés restent visibles mais ne sont plus sélectionnables.</p>
+          </article>
+          <article class="step-card">
+            <span class="step-num">03</span>
+            <div class="step-icon violet"><i data-lucide="file-check-2"></i></div>
+            <h3>Confirmez et téléchargez</h3>
+            <p>Un code de vérification unique est généré et la fiche de confirmation PDF est disponible immédiatement.</p>
+          </article>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <div id="layout-footer"></div>
+
+  <script src="assets/vendor/lucide.min.js"></script>
+  <script src="js/core.js"></script>
+  <script src="js/entities.js"></script>
+  <script src="js/storage.js"></script>
+  <script src="js/services.js"></script>
+  <script src="js/ui.js"></script>
+  <script src="js/layout.js"></script>
+  <script src="js/doctors.js"></script>
+  <script>
+    document.addEventListener("DOMContentLoaded", () => {
+      PC.layout.init("pédiatres");
+      PC.doctorsDirectory.fillDistricts("districtFilter");
+      PC.doctorsDirectory.fillSpecialties("specialtyFilter");
+      PC.doctorsDirectory.grid({
+        gridId: "doctorGrid",
+        countId: "doctorCount",
+        searchId: "doctorSearch",
+        districtId: "districtFilter",
+        specialtyId: "specialtyFilter"
+      });
+      PC.icons();
+    });
+  </script>
+</body>
+</html>

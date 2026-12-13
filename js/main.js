@@ -1,21 +1,223 @@
-const $=s=>document.querySelector(s);
-const backdrop=$("#modalBackdrop"),content=$("#modalContent");
-function toast(msg){const t=$("#toast");t.textContent=msg;t.classList.add("show");setTimeout(()=>t.classList.remove("show"),2800)}
-function openModal(html){content.innerHTML=html;backdrop.classList.add("show")}
-function closeModal(){backdrop.classList.remove("show")}
-$("#closeModal").onclick=closeModal;backdrop.addEventListener("click",e=>{if(e.target===backdrop)closeModal()});
-function renderDoctors(){
- const q=$("#searchDoctor").value.toLowerCase(),d=$("#districtFilter").value;
- const list=PEDICARE_DOCTORS.filter(x=>(x.name.toLowerCase().includes(q)||x.specialty.toLowerCase().includes(q))&&(!d||x.district===d));
- $("#doctorCount").textContent=list.length;
- $("#doctorGrid").innerHTML=list.map(x=>`<article class="doctor-card"><div class="doctor-head"><div class="avatar">✚</div><div><h3>${x.name}</h3><div class="specialty">${x.specialty}</div></div></div><div class="doctor-info"><span>✉ ${x.email}</span><span>☎ ${x.phone}</span><span>⌖ ${x.address}</span></div><div class="doctor-actions"><button class="btn btn-primary" onclick="bookAppointment('${x.id}')">Prendre rendez-vous ↗</button><button class="btn btn-outline" onclick="showPlanning('${x.id}')">Voir planning</button><button class="btn btn-light" onclick="showDetails('${x.id}')">Informations</button></div></article>`).join("")||'<div class="empty">Aucun pédiatre trouvé. Essayez un autre nom ou quartier.</div>';
-}
-$("#searchDoctor").addEventListener("input",renderDoctors);$("#districtFilter").addEventListener("change",renderDoctors);
-function showDetails(id){const d=PEDICARE_DOCTORS.find(x=>x.id===id);openModal(`<h2>${d.name}</h2><p class="modal-sub">${d.specialty} · Profil fictif de démonstration</p><div class="detail-list"><div>✉ ${d.email}</div><div>☎ ${d.phone}</div><div>⌖ ${d.address}</div><div>◷ Horaires indicatifs : ${d.hours}</div></div><button class="btn btn-primary" onclick="bookAppointment('${id}')">Prendre rendez-vous</button>`)}
-function showPlanning(id){const d=PEDICARE_DOCTORS.find(x=>x.id===id),days=["Samedi","Dimanche","Lundi","Mardi","Mercredi","Jeudi"];const today=new Date();let html=days.map((day,i)=>{let date=new Date(today);date.setDate(today.getDate()+((i+1-today.getDay()+7)%7||7));let ds=date.toISOString().slice(0,10);let slots=AppointmentStore.slots();return `<div class="day-card"><b>${day} · ${date.toLocaleDateString("fr-FR",{day:"2-digit",month:"2-digit"})}</b>${slots.map(s=>`<span class="slot ${AppointmentStore.booked(id,ds).includes(s)?"busy":""}">${s} ${AppointmentStore.booked(id,ds).includes(s)?"Réservé":"Libre"}</span>`).join("")}</div>`}).join("");openModal(`<h2>Planning de ${d.name}</h2><p class="modal-sub">Créneaux de démonstration · Les créneaux réservés sont signalés.</p><div class="planning-grid">${html}</div><button class="btn btn-primary modal-submit" onclick="bookAppointment('${id}')">Choisir un rendez-vous</button>`)}
-function bookAppointment(id){const d=PEDICARE_DOCTORS.find(x=>x.id===id),min=new Date().toISOString().slice(0,10);openModal(`<h2>Prendre rendez-vous</h2><p class="modal-sub">Avec ${d.name} · Tous les champs sont obligatoires.</p><form id="bookingForm" class="form-grid"><div class="field"><label>Nom de l'enfant</label><input name="child" required placeholder="Nom de l'enfant"></div><div class="field"><label>Prénom de l'enfant</label><input name="childFirst" required placeholder="Prénom"></div><div class="field"><label>Nom du parent</label><input name="parent" required placeholder="Votre nom"></div><div class="field"><label>Téléphone du parent</label><input name="phone" required type="tel" placeholder="05..."></div><div class="field"><label>Date souhaitée</label><input name="date" id="bookingDate" type="date" min="${min}" required></div><div class="field"><label>Heure disponible</label><select name="time" id="bookingTime" required><option value="">Choisir une date d'abord</option></select></div><div class="field full"><label>Motif (facultatif)</label><input name="reason" placeholder="Consultation, suivi..."></div><div class="field full"><button class="btn btn-primary modal-submit" type="submit">Confirmer le rendez-vous</button></div></form>`);const date=$("#bookingDate"),time=$("#bookingTime");date.addEventListener("change",()=>{const busy=AppointmentStore.booked(id,date.value);time.innerHTML=AppointmentStore.slots().filter(s=>!busy.includes(s)).map(s=>`<option>${s}</option>`).join("")||'<option value="">Aucun créneau libre</option>'});$("#bookingForm").onsubmit=e=>{e.preventDefault();const f=new FormData(e.target);try{const a=AppointmentStore.add({doctorId:id,doctor:d.name,child:f.get("child")+" "+f.get("childFirst"),parent:f.get("parent"),phone:f.get("phone"),date:f.get("date"),time:f.get("time"),reason:f.get("reason"),status:"Confirmé"});openModal(`<div class="eyebrow">RENDEZ-VOUS CONFIRMÉ</div><h2>Merci, votre demande est enregistrée !</h2><p class="modal-sub">Conservez votre code de vérification.</p><div class="detail-list"><div><b>Enfant :</b> ${a.child}</div><div><b>Pédiatre :</b> ${a.doctor}</div><div><b>Date :</b> ${a.date} à ${a.time}</div><div><b>Cabinet :</b> ${d.address}</div><div><b>Code :</b> <strong>${a.code}</strong></div></div><button class="btn btn-primary" onclick="window.print()">Imprimer la confirmation</button>`);toast("Rendez-vous enregistré !")}catch(err){toast(err.message)}}}
-function secretaryPanel(){const rows=SecretaryStore.get();openModal(`<h2>Espace secrétaire</h2><p class="modal-sub">Gestion locale des comptes secrétaires (démonstration).</p><button class="btn btn-primary" onclick="createSecretary()">+ Créer un compte secrétaire</button><div style="margin-top:18px">${rows.length?rows.map(s=>`<div class="appointment-row"><span><b>${s.first} ${s.last}</b><br>${s.email}<br><small>Associée à : ${s.doctor}</small></span><button class="btn btn-danger" onclick="deleteSecretary('${s.id}')">Supprimer le compte</button></div>`).join(""):'<p class="modal-sub">Aucun compte secrétaire enregistré pour le moment.</p>'}</div><div class="danger-zone"><p>La suppression retire définitivement le compte secrétaire de ce navigateur. Cette action ne peut pas être annulée.</p></div>`)}
-function createSecretary(){openModal(`<h2>Créer un compte secrétaire</h2><p class="modal-sub">Compte de démonstration associé à un pédiatre.</p><form id="secretaryForm" class="form-grid"><div class="field"><label>Nom</label><input name="last" required></div><div class="field"><label>Prénom</label><input name="first" required></div><div class="field full"><label>E-mail</label><input name="email" type="email" required></div><div class="field full"><label>Pédiatre associé</label><select name="doctor" required>${PEDICARE_DOCTORS.map(d=>`<option>${d.name}</option>`).join("")}</select></div><div class="field"><label>Mot de passe démo</label><input name="password" type="password" required minlength="6"></div><div class="field"><label>Confirmation</label><input name="confirm" type="password" required minlength="6"></div><div class="field full"><button class="btn btn-primary modal-submit">Créer mon compte</button></div></form>`);$("#secretaryForm").onsubmit=e=>{e.preventDefault();const f=new FormData(e.target);if(f.get("password")!==f.get("confirm"))return toast("Les mots de passe ne correspondent pas.");SecretaryStore.create(Object.fromEntries(f));toast("Compte secrétaire créé.");secretaryPanel()}}
-function deleteSecretary(id){if(!confirm("Confirmer la suppression définitive de ce compte secrétaire ?"))return;SecretaryStore.remove(id);toast("Compte secrétaire supprimé.");secretaryPanel()}
-$("#secretaryArea").onclick=secretaryPanel;
-renderDoctors();window.showPlanning=showPlanning;window.bookAppointment=bookAppointment;window.showDetails=showDetails;window.deleteSecretary=deleteSecretary;window.createSecretary=createSecretary;
+/* ==========================================================================
+   PediCare — main.js
+   Page d'accueil : statistiques de démonstration, parcours, avantages,
+   témoignages fictifs, formulaire de contact et actions d'authentification.
+   ========================================================================== */
+PC.home = (() => {
+  const U = PC.util;
+  const icon = PC.icon;
+
+  const TESTIMONIALS = [
+    {
+      name: "Amina B.", role: "Maman de 2 enfants · Tiaret", initials: "AB", tone: "blue",
+      text: "J'ai trouvé un pédiatre disponible le lendemain pour ma fille, sans passer des heures au téléphone. La fiche PDF avec le code de vérification est vraiment rassurante."
+    },
+    {
+      name: "Karim H.", role: "Papa de Rayan, 4 ans", initials: "KH", tone: "teal",
+      text: "Le rappel du rendez-vous et le suivi des créneaux du cabinet nous font gagner un temps précieux. L'interface est claire, même pour un parent pressé."
+    },
+    {
+      name: "Samira B.", role: "Maman de Nour, 2 ans", initials: "SB", tone: "violet",
+      text: "Les informations du pédiatre sont détaillées : spécialité, adresse, horaires. On sait exactement où aller et quoi apporter pour la consultation."
+    }
+  ];
+
+  const STEPS = [
+    {
+      icon: "search", tone: "", title: "Trouvez votre pédiatre",
+      text: "Recherchez par nom, par quartier ou par spécialité parmi les pédiatres de Tiaret. Consultez leur profil, leur cabinet et leurs horaires."
+    },
+    {
+      icon: "calendar-days", tone: "teal", title: "Choisissez un créneau libre",
+      text: "Le planning affiche en temps réel les créneaux disponibles et ceux déjà réservés. Vérifiez la disponibilité avant de confirmer."
+    },
+    {
+      icon: "file-check-2", tone: "violet", title: "Recevez votre confirmation",
+      text: "Un code de vérification unique est généré et une fiche PDF professionnelle est prête à télécharger pour présenter au cabinet."
+    }
+  ];
+
+  const FEATURES = [
+    { icon: "shield-check", title: "Créneaux contrôlés en temps réel", text: "Un créneau déjà réservé ne peut jamais être attribué deux fois : la disponibilité est vérifiée avant chaque confirmation." },
+    { icon: "file-text", title: "Fiche de rendez-vous PDF", text: "Chaque confirmation génère un document professionnel avec logo, code de vérification, date, heure et adresse du cabinet." },
+    { icon: "bell", title: "Notifications et rappels", text: "Les parents, pédiatres et secrétaires reçoivent des notifications internes pour chaque réservation, annulation ou validation (démonstration)." },
+    { icon: "users-round", title: "Quatre espaces dédiés", text: "Parent, pédiatre, secrétaire et administrateur disposent chacun d'un tableau de bord adapté à leurs missions." },
+    { icon: "star", title: "Évaluations après consultation", text: "Les parents notent le pédiatre après la consultation ; les avis contribuent à la réputation du praticien (données fictionnelles)." },
+    { icon: "key-round", title: "Code de vérification", text: "Le code généré permet au secrétariat de vérifier l'identité du patient le jour du rendez-vous en quelques secondes." }
+  ];
+
+  function animatedStats() {
+    const blocks = document.querySelectorAll("[data-count]");
+    if (!blocks.length) return;
+    const animate = (el) => {
+      const target = Number(el.getAttribute("data-count"));
+      const suffix = el.getAttribute("data-suffix") || "";
+      const duration = 1100;
+      const start = performance.now();
+      const step = (now) => {
+        const progress = Math.min((now - start) / duration, 1);
+        const eased = 1 - Math.pow(1 - progress, 3);
+        el.textContent = `${Math.round(target * eased)}${suffix}`;
+        if (progress < 1) requestAnimationFrame(step);
+      };
+      requestAnimationFrame(step);
+    };
+    const observer = new IntersectionObserver((entries) => {
+      entries.forEach((entry) => {
+        if (entry.isIntersecting) { animate(entry.target); observer.unobserve(entry.target); }
+      });
+    }, { threshold: 0.4 });
+    blocks.forEach((b) => observer.observe(b));
+  }
+
+  function recentActivity() {
+    const mount = document.getElementById("liveActivity");
+    if (!mount) return;
+    const doctors = PC.pediatricians.publicList().slice(0, 3);
+    const appts = PC.appointments.all()
+      .filter((a) => a.status === "confirmed" && a.date >= U.todayISO())
+      .sort((a, b) => (a.date + a.heure).localeCompare(b.date + b.heure))
+      .slice(0, 3);
+    if (!appts.length) { mount.style.display = "none"; return; }
+    mount.innerHTML = `
+      <div class="panel">
+        <div class="panel-head">
+          <h3>${icon("activity")} Activité récente (démonstration)</h3>
+          <span class="pill-demo">${icon("flask-conical")} Données simulées</span>
+        </div>
+        <div class="notif-list">
+          ${appts.map((a) => `
+            <div class="notif-item">
+              <span class="notif-ic teal">${icon("calendar-check")}</span>
+              <div class="notif-body">
+                <b>${U.esc(a.childName)} — ${U.esc(a.docteurName)}</b>
+                <p>Rendez-vous confirmé le ${U.formatDate(a.date)} à ${a.heure} · ${U.esc(a.clinic)}</p>
+                <small>Code ${U.esc(a.code)}</small>
+              </div>
+            </div>`).join("")}
+        </div>
+        <div class="panel-foot" style="justify-content:space-between">
+          <span class="field-hint">${doctors.length} pédiatres actifs sur la plateforme</span>
+          <a class="panel-link" href="register.html">Créer un compte ${icon("arrow-right")}</a>
+        </div>
+      </div>`;
+    PC.icons();
+  }
+
+  function contactForm() {
+    const form = document.getElementById("contactForm");
+    if (!form) return;
+    form.addEventListener("submit", (e) => {
+      e.preventDefault();
+      const result = PC.ui.validate(form, [
+        { name: "name", required: true },
+        { name: "email", required: true, checks: [PC.ui.rules.email] },
+        { name: "subject", required: true },
+        { name: "message", required: true, checks: [PC.ui.rules.min(10)] }
+      ]);
+      if (!result.ok) return;
+      PC.db.repositories.messages.insert({
+        name: result.values.name, email: result.values.email,
+        subject: result.values.subject, message: result.values.message,
+        read: false, createdAt: new Date().toISOString()
+      });
+      const admins = PC.db.repositories.users.filter((u) => u.role === "admin");
+      admins.forEach((admin) => PC.Notifications.push(admin.id, {
+        type: "info", title: "Nouveau message de contact",
+        message: `${result.values.name} : ${result.values.subject}`
+      }));
+      form.reset();
+      PC.ui.toast("Votre message a bien été enregistré (démonstration). L'équipe vous répondra rapidement.", "success", "Message envoyé");
+      const note = form.querySelector("[data-contact-note]");
+      if (note) note.textContent = "Message enregistré dans la boîte de démonstration de l'administrateur.";
+    });
+  }
+
+  function mobileFindButtons() {
+    document.querySelectorAll("[data-open]").forEach((btn) => {
+      const target = btn.getAttribute("data-open");
+      btn.addEventListener("click", () => {
+        if (target === "login") window.location.href = "doctors.html";
+      });
+    });
+  }
+
+  function liveDateLabel() {
+    document.querySelectorAll("[data-today]").forEach((el) => {
+      el.textContent = `${U.weekday(new Date())} ${U.formatDate(new Date())}`;
+    });
+  }
+
+  function renderTestimonials() {
+    const mount = document.getElementById("testimonialGrid");
+    if (!mount) return;
+    mount.innerHTML = TESTIMONIALS.map((t) => `
+      <article class="testimonial">
+        <i data-lucide="quote" class="quote-ic"></i>
+        <div class="stars-row">${icon("star")}${icon("star")}${icon("star")}${icon("star")}${icon("star")}</div>
+        <p>« ${U.esc(t.text)} »</p>
+        <div class="testimonial-author">
+          <span class="avatar avatar--sm">${U.esc(t.initials)}</span>
+          <div><b>${U.esc(t.name)}</b><small>${U.esc(t.role)}</small></div>
+        </div>
+        <span class="testimonial-fictional">${icon("info")} Témoignage fictif de démonstration</span>
+      </article>`).join("");
+    PC.icons();
+  }
+
+  function renderSteps() {
+    const mount = document.getElementById("stepsGrid");
+    if (!mount) return;
+    mount.innerHTML = STEPS.map((s, i) => `
+      <article class="step-card">
+        <span class="step-num">0${i + 1}</span>
+        <div class="step-icon ${s.tone}">${icon(s.icon)}</div>
+        <h3>${s.title}</h3>
+        <p>${s.text}</p>
+      </article>`).join("");
+    PC.icons();
+  }
+
+  function renderFeatures() {
+    const mount = document.getElementById("featureList");
+    if (!mount) return;
+    mount.innerHTML = FEATURES.map((f) => `
+      <div class="feature-item">
+        <span class="f-icon">${icon(f.icon)}</span>
+        <div><h4>${f.title}</h4><p>${f.text}</p></div>
+      </div>`).join("");
+    PC.icons();
+  }
+
+  function init() {
+    PC.layout.init("accueil");
+    PC.doctorsDirectory.fillDistricts("districtFilter");
+    PC.doctorsDirectory.fillSpecialties("specialtyFilter");
+    PC.doctorsDirectory.grid({
+      gridId: "doctorGrid",
+      countId: "doctorCount",
+      searchId: "doctorSearch",
+      districtId: "districtFilter",
+      specialtyId: "specialtyFilter",
+      pageSize: 6
+    });
+    renderSteps();
+    renderFeatures();
+    renderTestimonials();
+    recentActivity();
+    contactForm();
+    animatedStats();
+    mobileFindButtons();
+    liveDateLabel();
+    const findBtn = document.getElementById("findDoctorBtn");
+    if (findBtn) findBtn.addEventListener("click", (e) => {
+      const grid = document.getElementById("doctorGrid");
+      if (grid) { e.preventDefault(); document.getElementById("doctors").scrollIntoView({ behavior: "smooth", block: "start" }); }
+    });
+    const year = document.getElementById("year");
+    if (year) year.textContent = new Date().getFullYear();
+    PC.icons();
+  }
+
+  return { init };
+})();

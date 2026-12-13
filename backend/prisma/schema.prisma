@@ -1,0 +1,385 @@
+// ==========================================================================
+// PediCare — Schéma Prisma
+// Traduction du diagramme de classes (User abstraite + sous-classes) en un
+// modèle relationnel normalisé : un seul enregistrement `User` porte les
+// colonnes communes (stratégie « single table »), les spécificités de chaque
+// rôle vivent dans des tables satellites (profils) et les contraintes
+// d'intégrité sont portées par PostgreSQL.
+// ==========================================================================
+
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+}
+
+// --------------------------------------------------------------------------
+// Énumérations
+// --------------------------------------------------------------------------
+
+/// Rôles applicatifs. `ADMIN` n'est jamais attribuable via l'API publique.
+enum Role {
+  PARENT
+  PEDIATRE
+  SECRETAIRE
+  ADMIN
+}
+
+enum UserStatus {
+  ACTIVE
+  PENDING
+  REJECTED
+  SUSPENDED
+}
+
+enum ValidationStatus {
+  PENDING
+  ACTIVE
+  REJECTED
+  SUSPENDED
+}
+
+/// Statut de cycle de vie d'un rendez-vous.
+enum AppointmentStatus {
+  PENDING
+  CONFIRMED
+  COMPLETED
+  CANCELLED
+  NO_SHOW
+}
+
+enum SlotStatus {
+  OPEN
+  BOOKED
+  BLOCKED
+}
+
+enum AppointmentSource {
+  PARENT
+  SECRETAIRE
+  ADMIN
+}
+
+enum NotificationType {
+  INFO
+  APPOINTMENT
+  REMINDER
+  WARNING
+  SYSTEM
+}
+
+enum ContactChannel {
+  EMAIL
+  SMS
+}
+
+// --------------------------------------------------------------------------
+// Utilisateurs et profils
+// --------------------------------------------------------------------------
+
+/// Colonne vertébrale du diagramme : `User` (abstraite) porte l'identité,
+/// l'authentification et le statut. Les sous-classes sont représentées par
+/// les tables de profil 1–1 ci-dessous, dont l'existence est dictée par `role`.
+model User {
+  id           String     @id @default(uuid()) @db.Uuid
+  email        String     @db.VarChar(160)
+  passwordHash String     @map("password_hash")
+  firstName    String     @map("first_name") @db.VarChar(80)
+  lastName     String     @map("last_name") @db.VarChar(80)
+  phone        String     @default("") @db.VarChar(32)
+  address      String     @default("") @db.VarChar(180)
+  photo        String     @default("") @db.VarChar(255)
+  role         Role
+  status       UserStatus @default(ACTIVE)
+  notifyEmail  Boolean    @default(true) @map("notify_email")
+  notifySms    Boolean    @default(false) @map("notify_sms")
+  /// Indique un enregistrement créé par le seed de démonstration.
+  isDemo       Boolean    @default(false) @map("is_demo")
+  lastLoginAt  DateTime?  @map("last_login_at") @db.Timestamptz(3)
+  createdAt    DateTime   @default(now()) @map("created_at") @db.Timestamptz(3)
+  updatedAt    DateTime   @updatedAt @map("updated_at") @db.Timestamptz(3)
+
+  parentProfile        Parent?
+  pediatricianProfile  Pediatrician?
+  secretaryProfile     Secretary?
+  administratorProfile Administrator?
+
+  children        Child[]        @relation("ChildParent")
+  sessions        Session[]
+  notifications   Notification[]
+  contactMessages ContactMessage[] @relation("MessageAuthor")
+  activityLogs    ActivityLog[]
+
+  appointmentsAsParent    Appointment[] @relation("AppointmentParent")
+  appointmentsAsSecretary Appointment[] @relation("AppointmentSecretary")
+  evaluationsWritten      Evaluation[]
+
+  @@unique([email], map: "users_email_key")
+  @@index([role, status])
+  @@map("users")
+}
+
+/// Profil de la sous-classe `Parent`. Les enfants sont reliés par FK.
+model Parent {
+  userId       String   @id @map("user_id") @db.Uuid
+  emergencyTel String   @default("") @map("emergency_tel") @db.VarChar(32)
+  createdAt    DateTime @default(now()) @map("created_at") @db.Timestamptz(3)
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade, onUpdate: Cascade)
+
+  @@map("parents")
+}
+
+/// Profil de la sous-classe `Pédiatre` : cabinet, tarif, planning récurrent.
+model Pediatrician {
+  userId           String           @id @map("user_id") @db.Uuid
+  specialty        String           @default("Pédiatrie générale") @db.VarChar(120)
+  clinic           String           @default("") @db.VarChar(180)
+  district         String           @default("") @db.VarChar(120)
+  experienceYears  Int              @default(0) @map("experience_years")
+  fee              Int              @default(1500) @db.SmallInt
+  inas             String           @default("") @db.VarChar(40)
+  hoursLabel       String           @default("") @map("hours_label") @db.VarChar(80)
+  bio              String           @default("") @db.Text
+  languages        String[]         @default([]) @db.VarChar(40)
+  validationStatus ValidationStatus @default(PENDING) @map("validation_status")
+  visible          Boolean          @default(false)
+  /// « morning » | « afternoon » | « mixed » — pilote la génération des créneaux.
+  shift            String           @default("morning") @db.VarChar(16)
+  validatedAt      DateTime?        @map("validated_at") @db.Timestamptz(3)
+  createdAt        DateTime         @default(now()) @map("created_at") @db.Timestamptz(3)
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade, onUpdate: Cascade)
+
+  schedules      Schedule[]
+  appointments   Appointment[]
+  evaluations    Evaluation[]
+  secretaries    Secretary[]
+  slots          AppointmentSlot[]
+
+  @@index([validationStatus, visible])
+  @@map("pediatricians")
+}
+
+/// Profil de la sous-classe `Secrétaire`, rattachée à un cabinet (0..1).
+model Secretary {
+  userId             String   @id @map("user_id") @db.Uuid
+  pediatricianUserId String?  @map("pediatrician_user_id") @db.Uuid
+  createdAt          DateTime @default(now()) @map("created_at") @db.Timestamptz(3)
+
+  user        User         @relation(fields: [userId], references: [id], onDelete: Cascade, onUpdate: Cascade)
+  pediatrician Pediatrician? @relation(fields: [pediatricianUserId], references: [userId], onDelete: SetNull, onUpdate: Cascade)
+
+  @@index([pediatricianUserId])
+  @@map("secretaries")
+}
+
+/// Profil de la sous-classe `Administrateur`. Aucune inscription publique.
+model Administrator {
+  userId    String    @id @map("user_id") @db.Uuid
+  createdAt DateTime  @default(now()) @map("created_at") @db.Timestamptz(3)
+  lastAudit DateTime? @map("last_audit") @db.Timestamptz(3)
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade, onUpdate: Cascade)
+
+  @@map("administrators")
+}
+
+/// Sous-classe `Enfant` (patient). Le parent est identifié par FK.
+model Child {
+  id        String   @id @default(uuid()) @db.Uuid
+  parentId  String   @map("parent_id") @db.Uuid
+  firstName String   @map("first_name") @db.VarChar(80)
+  lastName  String   @map("last_name") @db.VarChar(80)
+  birthDate DateTime @map("birth_date") @db.Date
+  sex       String   @db.Char(1)
+  weightKg  Decimal? @map("weight_kg") @db.Decimal(4, 1)
+  bloodType String   @default("") @map("blood_type") @db.VarChar(4)
+  notes     String   @default("") @db.Text
+  createdAt DateTime @default(now()) @map("created_at") @db.Timestamptz(3)
+  updatedAt DateTime @updatedAt @map("updated_at") @db.Timestamptz(3)
+
+  parent       User          @relation("ChildParent", fields: [parentId], references: [id], onDelete: Cascade, onUpdate: Cascade)
+  appointments Appointment[]
+
+  @@index([parentId])
+  @@index([lastName, firstName])
+  @@map("children")
+}
+
+// --------------------------------------------------------------------------
+// Planning et rendez-vous
+// --------------------------------------------------------------------------
+
+/// Horaire récurrent hebdomadaire d'un cabinet (0 = dimanche … 6 = samedi).
+model Schedule {
+  id                 String   @id @default(uuid()) @db.Uuid
+  pediatricianUserId String   @map("pediatrician_user_id") @db.Uuid
+  weekday            Int      @db.SmallInt
+  isOpen             Boolean  @default(true) @map("is_open")
+  slots              String[] @db.VarChar(5)
+  createdAt          DateTime @default(now()) @map("created_at") @db.Timestamptz(3)
+
+  pediatrician Pediatrician @relation(fields: [pediatricianUserId], references: [userId], onDelete: Cascade, onUpdate: Cascade)
+
+  @@unique([pediatricianUserId, weekday], name: "schedule_doctor_weekday_key")
+  @@map("schedules")
+}
+
+/// Créneau daté publié par un cabinet. `@@unique` sur (pédiatre, date, heure)
+/// rend le doublon structurant impossible, indépendamment du rendez-vous.
+model AppointmentSlot {
+  id                 String     @id @default(uuid()) @db.Uuid
+  pediatricianUserId String     @map("pediatrician_user_id") @db.Uuid
+  /// Date locale du cabinet (Africa/Algiers).
+  date               DateTime   @db.Date
+  time               String     @db.VarChar(5)
+  status             SlotStatus @default(OPEN)
+  createdAt          DateTime   @default(now()) @map("created_at") @db.Timestamptz(3)
+
+  pediatrician Pediatrician  @relation(fields: [pediatricianUserId], references: [userId], onDelete: Cascade, onUpdate: Cascade)
+  appointment  Appointment?
+
+  @@unique([pediatricianUserId, date, time], name: "slot_doctor_date_time_key")
+  @@index([date, status])
+  @@index([pediatricianUserId, status])
+  @@map("appointment_slots")
+}
+
+/// Rendez-vous. L'absence de double réservation est garantie par :
+///   1. la clé primaire du créneau (`slotId` unique) ;
+///   2. l'index unique partiel (pédiatre, date, heure) limité aux statuts
+///      actifs, créé par la migration (voir 0001_init).
+model Appointment {
+  id              String            @id @default(uuid()) @db.Uuid
+  /// Code de vérification imprimé sur le PDF (unique).
+  code            String            @unique @db.VarChar(20)
+  slotId          String            @unique @map("slot_id") @db.Uuid
+  parentId        String?           @map("parent_id") @db.Uuid
+  childId         String?           @map("child_id") @db.Uuid
+  pediatricianId  String            @map("pediatrician_user_id") @db.Uuid
+  secretaryId     String?           @map("secretary_user_id") @db.Uuid
+  date            DateTime          @db.Date
+  time            String            @db.VarChar(5)
+  motif           String            @default("Consultation") @db.VarChar(180)
+  status          AppointmentStatus @default(PENDING)
+  source          AppointmentSource @default(PARENT)
+  /// Nom de l'enfant au moment de la réservation (instantané historique).
+  childName       String            @map("child_name") @db.VarChar(160)
+  parentName      String            @map("parent_name") @db.VarChar(160)
+  childPhone      String            @default("") @map("child_phone") @db.VarChar(32)
+  doctorName      String            @map("doctor_name") @db.VarChar(160)
+  clinicName      String            @default("") @map("clinic_name") @db.VarChar(180)
+  fee             Int               @db.SmallInt
+  cancelReason    String?           @map("cancel_reason") @db.VarChar(180)
+  completedAt     DateTime?         @map("completed_at") @db.Timestamptz(3)
+  createdAt       DateTime          @default(now()) @map("created_at") @db.Timestamptz(3)
+  updatedAt       DateTime          @updatedAt @map("updated_at") @db.Timestamptz(3)
+
+  slot          AppointmentSlot @relation(fields: [slotId], references: [id], onDelete: Restrict, onUpdate: Cascade)
+  parent        User?           @relation("AppointmentParent", fields: [parentId], references: [id], onDelete: SetNull, onUpdate: Cascade)
+  child         Child?          @relation(fields: [childId], references: [id], onDelete: SetNull, onUpdate: Cascade)
+  pediatrician  Pediatrician    @relation(fields: [pediatricianId], references: [userId], onDelete: Restrict, onUpdate: Cascade)
+  secretary     User?           @relation("AppointmentSecretary", fields: [secretaryId], references: [id], onDelete: SetNull, onUpdate: Cascade)
+  evaluation    Evaluation?
+
+  @@index([parentId, status])
+  @@index([pediatricianId, date, time])
+  @@index([date, status])
+  @@index([status])
+  @@map("appointments")
+}
+
+/// Évaluation laissée par un parent après une consultation terminée.
+/// Une seule évaluation par rendez-vous (`appointmentId` unique).
+model Evaluation {
+  id                 String   @id @default(uuid()) @db.Uuid
+  appointmentId      String   @unique @map("appointment_id") @db.Uuid
+  parentId           String?  @map("parent_id") @db.Uuid
+  pediatricianUserId String   @map("pediatrician_user_id") @db.Uuid
+  rating             Int      @db.SmallInt
+  comment            String   @default("") @db.Text
+  /// Nom affiché quand l'avis vient d'un patient hors plateforme (seed).
+  authorName         String   @map("author_name") @db.VarChar(160)
+  createdAt          DateTime @default(now()) @map("created_at") @db.Timestamptz(3)
+
+  appointment  Appointment  @relation(fields: [appointmentId], references: [id], onDelete: Cascade, onUpdate: Cascade)
+  parent       User?        @relation(fields: [parentId], references: [id], onDelete: SetNull, onUpdate: Cascade)
+  pediatrician Pediatrician @relation(fields: [pediatricianUserId], references: [userId], onDelete: Cascade, onUpdate: Cascade)
+
+  @@index([pediatricianUserId, createdAt])
+  @@map("evaluations")
+}
+
+// --------------------------------------------------------------------------
+// Notifications, sessions, messagerie, journal
+// --------------------------------------------------------------------------
+
+/// Notification in-app persistée (patron Observer côté serveur).
+model Notification {
+  id        String           @id @default(uuid()) @db.Uuid
+  userId    String           @map("user_id") @db.Uuid
+  type      NotificationType @default(INFO)
+  title     String           @db.VarChar(120)
+  message   String           @db.VarChar(500)
+  read      Boolean          @default(false)
+  createdAt DateTime         @default(now()) @map("created_at") @db.Timestamptz(3)
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade, onUpdate: Cascade)
+
+  @@index([userId, read])
+  @@index([userId, createdAt])
+  @@map("notifications")
+}
+
+/// Session serveur (cookie HTTP-only) — gérée par express-session.
+model Session {
+  sid    String   @id @db.VarChar(255)
+  sess   Json
+  expire DateTime @db.Timestamp(6)
+
+  userId String? @map("user_id") @db.Uuid
+
+  user User? @relation(fields: [userId], references: [id], onDelete: Cascade, onUpdate: Cascade)
+
+  @@index([expire])
+  @@index([userId])
+  @@map("sessions")
+}
+
+/// Message envoyé via le formulaire de contact public.
+model ContactMessage {
+  id        String    @id @default(uuid()) @db.Uuid
+  name      String    @db.VarChar(140)
+  email     String    @db.VarChar(160)
+  subject   String    @db.VarChar(180)
+  message   String    @db.Text
+  authorId  String?   @map("author_id") @db.Uuid
+  read      Boolean   @default(false)
+  createdAt DateTime  @default(now()) @map("created_at") @db.Timestamptz(3)
+
+  author User? @relation("MessageAuthor", fields: [authorId], references: [id], onDelete: SetNull, onUpdate: Cascade)
+
+  @@index([read, createdAt])
+  @@map("contact_messages")
+}
+
+/// Journal d'audit des actions sensibles (validation, suspension, suppression).
+model ActivityLog {
+  id          String   @id @default(uuid()) @db.Uuid
+  actorId     String?  @map("actor_id") @db.Uuid
+  action      String   @db.VarChar(80)
+  entity      String   @db.VarChar(60)
+  entityId    String?  @map("entity_id") @db.VarChar(60)
+  metadata    Json?
+  ipAddress   String?  @map("ip_address") @db.VarChar(64)
+  createdAt   DateTime @default(now()) @map("created_at") @db.Timestamptz(3)
+
+  actor User? @relation(fields: [actorId], references: [id], onDelete: SetNull, onUpdate: Cascade)
+
+  @@index([createdAt])
+  @@index([actorId])
+  @@map("activity_logs")
+}

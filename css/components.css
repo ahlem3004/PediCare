@@ -294,3 +294,54 @@
 .slot-guest-details h3.wizard-title { font-size: 16px; }
 .slot-guest-details .wizard-sub { font-size: 12.5px; }
 .slot-guest-details .notice-bar { margin-top: 14px; }
+
+/* --------------------------------------------------------------------------
+   Intégration API — états de chargement et bandeau hors ligne
+   -------------------------------------------------------------------------- */
+html.is-loading-data body::before {
+  content: "";
+  position: fixed;
+  inset: 0;
+  background: rgba(255, 255, 255, .72);
+  backdrop-filter: blur(2px);
+  z-index: 9998;
+}
+
+html.is-loading-data body::after {
+  content: "Chargement des données…";
+  position: fixed;
+  top: 50%;
+  left: 50%;
+  transform: translate(-50%, -50%);
+  z-index: 9999;
+  padding: 14px 22px;
+  border-radius: 12px;
+  background: #fff;
+  box-shadow: 0 10px 40px rgba(15, 23, 42, .18);
+  font: 600 14px/1 "Inter", system-ui, sans-serif;
+  color: #0f172a;
+}
+
+.api-offline-banner {
+  position: fixed;
+  top: 0;
+  left: 0;
+  right: 0;
+  z-index: 10000;
+  display: flex;
+  gap: 8px;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: center;
+  padding: 10px 16px;
+  background: #7f1d1d;
+  color: #fff;
+  font-size: 13px;
+  text-align: center;
+}
+
+.api-offline-banner code {
+  background: rgba(255, 255, 255, .16);
+  padding: 2px 6px;
+  border-radius: 5px;
+}

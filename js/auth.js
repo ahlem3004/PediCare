@@ -149,8 +149,8 @@ PC.authUI = (() => {
       const btn = document.getElementById("loginSubmit");
       btn.disabled = true;
       btn.innerHTML = `<span class="spinner"></span> Connexion…`;
-      setTimeout(() => {
-        const response = PC.auth.login(result.values.email, result.values.password, selectedRole || null);
+      setTimeout(async () => {
+        const response = await PC.remote.login(result.values.email, result.values.password, selectedRole || null);
         if (!response.ok) {
           btn.disabled = false;
           btn.innerHTML = `${icon("log-in")} Se connecter`;
@@ -161,7 +161,7 @@ PC.authUI = (() => {
           return;
         }
         PC.ui.toast(`Bienvenue ${response.user.firstName} ! Redirection vers votre espace.`, "success", "Connexion réussie");
-        setTimeout(() => redirectAfterLogin(response.user), 550);
+        setTimeout(() => redirectAfterLogin(response.account), 550);
       }, 420);
     });
   }
@@ -335,16 +335,11 @@ PC.authUI = (() => {
         terms.closest(".field").classList.add("has-error");
         return;
       }
-      if (PC.RegistrationService.emailExists(result.values.email)) {
-        PC.ui.setError(form.elements.email, "Un compte existe déjà avec cette adresse e-mail.");
-        PC.ui.alertBox(form, "Cette adresse e-mail est déjà utilisée. Connectez-vous ou utilisez une autre adresse.", "error");
-        return;
-      }
       const btn = document.getElementById("registerSubmit");
       btn.disabled = true;
       btn.innerHTML = `<span class="spinner"></span> Création du compte…`;
-      setTimeout(() => {
-        const response = PC.RegistrationService.register(role, result.values);
+      setTimeout(async () => {
+        const response = await PC.remote.register(role, result.values);
         if (!response.ok) {
           btn.disabled = false;
           btn.innerHTML = `${icon("user-plus")} Créer mon compte`;
@@ -352,7 +347,7 @@ PC.authUI = (() => {
           PC.ui.alertBox(form, response.error, "error");
           return;
         }
-        if (response.pending) {
+        if (response.requiresValidation) {
           PC.ui.open({
             size: "sm",
             title: "Demande d'inscription envoyée",
@@ -366,10 +361,10 @@ PC.authUI = (() => {
           });
           return;
         }
-        PC.ui.toast(response.message, "success", "Compte créé");
-        const login = PC.auth.login(result.values.email, result.values.password);
+        PC.ui.toast("Votre compte a bien été créé.", "success", "Compte créé");
         setTimeout(() => {
-          if (login.ok) window.location.href = ROLE_HOME[role];
+          // Le parent est connecté immédiatement (session serveur créée à l'inscription).
+          if (role === "parent") window.location.href = ROLE_HOME[role];
           else window.location.href = "login.html";
         }, 650);
       }, 520);
@@ -387,7 +382,7 @@ PC.authUI = (() => {
       });
       if (!ok) return;
     }
-    PC.auth.logout();
+    await PC.remote.logout();
     PC.ui.toast("Vous avez été déconnecté.", "success", "À bientôt");
     setTimeout(() => { window.location.href = "index.html"; }, 420);
   }

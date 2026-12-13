@@ -10,7 +10,7 @@
  */
 const { getPrisma } = require('../lib/db');
 const { UserRepository, PROFILE_INCLUDE } = require('../repositories/user.repository');
-const { hashPassword, verifyPassword, PASSWORD_POLICY } = require('../lib/password');
+const { hashPassword, verifyPassword, credentialFingerprint, PASSWORD_POLICY } = require('../lib/password');
 const { badRequest, conflict, invalidCredentials, forbidden, unauthorized, notFound } = require('../lib/errors');
 const { VerificationService } = require('./verification.service');
 const { notifications } = require('./notification.service');
@@ -93,7 +93,20 @@ class AuthService {
 
     await this.users.update(user.id, { lastLoginAt: new Date() });
     logger.info('auth.login', { userId: user.id, role: user.role });
-    return toPublicUser(user);
+    // L'empreinte est stockée en session : elle invalidera la session si le
+    // mot de passe change par la suite.
+    const publicUser = toPublicUser(user);
+    publicUser.credentialFingerprint = credentialFingerprint(user.passwordHash);
+    return publicUser;
+  }
+
+  /** Empreinte du hachage courant (sert à réémettre une session). */
+  async credentialFingerprintFor(userId) {
+    const user = await getPrisma().user.findUnique({
+      where: { id: userId }, select: { passwordHash: true },
+    });
+    if (!user) throw unauthorized();
+    return { credentialFingerprint: credentialFingerprint(user.passwordHash) };
   }
 
   /**
@@ -218,7 +231,7 @@ class AuthService {
     return toPublicUser(user);
   }
 
-  async changePassword(userId, { currentPassword, newPassword }) {
+  async changePassword(userId, { currentPassword, newPassword }, currentSessionId = null) {
     if (!PASSWORD_POLICY.test(newPassword)) throw badRequest(PASSWORD_POLICY.message);
     const user = await getPrisma().user.findUnique({ where: { id: userId } });
     if (!user) throw unauthorized();
@@ -228,6 +241,10 @@ class AuthService {
       throw badRequest('Le nouveau mot de passe doit être différent de l’actuel.');
     }
     await this.users.update(userId, { passwordHash: await hashPassword(newPassword) });
+
+    // Les sessions portent une empreinte du hachage : les autres sessions
+    // deviennent automatiquement invalides. La session courante est réémise
+    // avec la nouvelle empreinte par le contrôleur.
     logger.info('auth.password_changed', { userId });
     return true;
   }

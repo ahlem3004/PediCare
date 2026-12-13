@@ -171,7 +171,23 @@ const paginationSchema = z.object({
   sort: z.enum(['name', 'fee', 'experience', 'recent']).optional(),
 });
 
+const doctorProfileSchema = z.object({
+  firstName: optionalText(80),
+  lastName: optionalText(80),
+  phone: optionalText(32),
+  specialty: optionalText(120),
+  clinic: optionalText(180),
+  district: optionalText(120),
+  experienceYears: z.coerce.number().int().min(0).max(70).optional(),
+  fee: z.coerce.number().int().min(0).max(100000).optional(),
+  inas: optionalText(40),
+  hoursLabel: optionalText(80),
+  bio: optionalText(2000),
+  languages: z.array(z.string().trim().max(40)).max(10).optional(),
+}).strict();
+
 module.exports = {
+  doctorProfileSchema,
   loginSchema,
   registerSchema,
   parentRegistration,

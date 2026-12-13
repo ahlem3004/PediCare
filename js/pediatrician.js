@@ -311,18 +311,31 @@ PC.pediatricianDashboard = (() => {
             if (toggle) {
               const day = Number(toggle.getAttribute("data-day-toggle"));
               const raw = PC.db.repositories.users.find(user.id);
-              const schedule = raw.schedules.find((s) => s.day === day);
-              PC.planning.updateScheduleDay(user.id, day, { open: !schedule.open });
-              PC.ui.toast(schedule.open ? `${PC.config.weekdays[day]} : journée fermée.` : `${PC.config.weekdays[day]} : journée ouverte.`, "success");
-              refresh();
+              const schedule = (raw.schedules || []).find((s) => s.day === day);
+              if (!schedule) return;
+              const wasOpen = schedule.open;
+              PC.remote.updateScheduleDay(user.id, day, {
+                isOpen: !wasOpen,
+                slots: wasOpen ? [] : PC.planning.defaultTimesFor(user.id)
+              }).then((res) => {
+                if (!res.ok) { PC.ui.toast(res.error, "error"); return; }
+                PC.ui.toast(wasOpen ? `${PC.config.weekdays[day]} : journée fermée.` : `${PC.config.weekdays[day]} : journée ouverte.`, "success");
+                refresh();
+              });
               return;
             }
             const remove = e.target.closest("[data-slot-remove]");
             if (remove) {
               const [day, time] = remove.getAttribute("data-slot-remove").split("|");
-              PC.planning.removeScheduleTime(user.id, Number(day), time);
-              PC.ui.toast(`Créneau ${time} retiré du ${PC.config.weekdays[Number(day)]}.`, "success");
-              refresh();
+              const raw = PC.db.repositories.users.find(user.id);
+              const schedule = (raw.schedules || []).find((s) => s.day === Number(day));
+              if (!schedule) return;
+              const slots = (schedule.slots || []).filter((t) => t !== time);
+              PC.remote.updateScheduleDay(user.id, Number(day), { isOpen: slots.length > 0 && schedule.open, slots }).then((res) => {
+                if (!res.ok) { PC.ui.toast(res.error, "error"); return; }
+                PC.ui.toast(`Créneau ${time} retiré du ${PC.config.weekdays[Number(day)]}.`, "success");
+                refresh();
+              });
               return;
             }
             const add = e.target.closest("[data-slot-add]");
@@ -331,10 +344,17 @@ PC.pediatricianDashboard = (() => {
               const input = grid.querySelector(`[data-slot-input="${day}"]`);
               const value = input ? input.value : "";
               if (!value) { PC.ui.toast("Choisissez une heure.", "error"); return; }
-              const res = PC.planning.addScheduleTime(user.id, day, value);
-              if (!res.ok) { PC.ui.toast(res.error || "Impossible d'ajouter ce créneau.", "error"); return; }
-              PC.ui.toast(`Créneau ${value} ajouté au ${PC.config.weekdays[day]}.`, "success");
-              refresh();
+              const raw = PC.db.repositories.users.find(user.id);
+              const schedule = (raw.schedules || []).find((s) => s.day === day);
+              if (!schedule) return;
+              if ((schedule.slots || []).includes(value)) { PC.ui.toast("Cette heure est déjà proposée ce jour.", "error"); return; }
+              PC.remote.updateScheduleDay(user.id, day, {
+                isOpen: true, slots: [...new Set([...(schedule.slots || []), value])].sort()
+              }).then((res) => {
+                if (!res.ok) { PC.ui.toast(res.error, "error"); return; }
+                PC.ui.toast(`Créneau ${value} ajouté au ${PC.config.weekdays[day]}.`, "success");
+                refresh();
+              });
             }
           });
         }
@@ -342,17 +362,19 @@ PC.pediatricianDashboard = (() => {
         if (regen) regen.onclick = async () => {
           const ok = await PC.ui.confirm({ title: "Régénérer vos créneaux", message: "Les créneaux libres des 21 prochains jours seront recalculés à partir de vos horaires récurrents. Les rendez-vous existants sont conservés.", confirmLabel: "Régénérer", icon: "rotate-ccw" });
           if (!ok) return;
-          const count = PC.planning.regenerateFuture(user.id, 21);
+          const res = await PC.api.planning.generate(21);
+          const count = res && res.data ? res.data.created : 0;
+          await PC.apiBridge.hydrateSlots();
           PC.ui.toast(`${count} nouveau(x) créneau(x) publié(s).`, "success");
           refresh();
         };
         const form = document.getElementById("oneOffSlotForm");
-        if (form) form.addEventListener("submit", (e) => {
+        if (form) form.addEventListener("submit", async (e) => {
           e.preventDefault();
           const date = form.elements.date.value;
           const time = form.elements.time.value;
           if (!date || !time) { PC.ui.toast("Renseignez une date et une heure.", "error"); return; }
-          const res = PC.planning.addSlot(user.id, date, time);
+          const res = await PC.remote.addSlot(user.id, { date, time });
           if (!res.ok) { PC.ui.toast(res.error, "error"); return; }
           PC.ui.toast(`Créneau du ${U.formatDate(date)} à ${time} publié.`, "success");
           refresh();
@@ -580,26 +602,27 @@ PC.pediatricianDashboard = (() => {
       },
       mount: () => {
         const form = document.getElementById("doctorProfileForm");
-        if (form) form.addEventListener("submit", (e) => {
+        if (form) form.addEventListener("submit", async (e) => {
           e.preventDefault();
           const result = PC.ui.validate(form, [
             { name: "firstName", required: true }, { name: "lastName", required: true },
             { name: "phone", required: true, checks: [PC.ui.rules.phone] }
           ]);
           if (!result.ok) return;
-          PC.db.repositories.users.update(user.id, {
+          const saved = await PC.remote.updateDoctorProfile({
             firstName: result.values.firstName.trim(), lastName: result.values.lastName.trim(),
             specialty: result.values.specialty, district: result.values.district,
             clinic: result.values.clinic, phone: result.values.phone,
-            fee: Number(result.values.fee || 0), experience: Number(result.values.experience || 0),
-            inas: result.values.inas, bio: result.values.bio, address: result.values.clinic
+            fee: Number(result.values.fee || 0), experienceYears: Number(result.values.experience || 0),
+            inas: result.values.inas, bio: result.values.bio
           });
+          if (!saved.ok) { PC.ui.toast(saved.error, "error"); return; }
           user = PC.auth.current();
           PC.ui.toast("Profil professionnel mis à jour.", "success");
           shell.route("profile");
         });
         const pw = document.getElementById("doctorPasswordForm");
-        if (pw) pw.addEventListener("submit", (e) => {
+        if (pw) pw.addEventListener("submit", async (e) => {
           e.preventDefault();
           const result = PC.ui.validate(pw, [
             { name: "current", required: true },
@@ -607,7 +630,7 @@ PC.pediatricianDashboard = (() => {
             { name: "confirm", required: true, checks: [PC.ui.rules.match("password", "Les mots de passe")] }
           ]);
           if (!result.ok) return;
-          const response = PC.auth.changePassword(user.id, result.values.current, result.values.password);
+          const response = await PC.remote.changePassword(result.values.current, result.values.password);
           if (!response.ok) { PC.ui.alertBox(pw, response.error, "error"); return; }
           pw.reset();
           PC.ui.alertBox(pw, "Mot de passe modifié.", "success");
@@ -669,7 +692,7 @@ PC.pediatricianDashboard = (() => {
       confirmLabel: "Annuler le rendez-vous", tone: "danger", icon: "calendar-x"
     });
     if (!ok) return;
-    const res = PC.appointments.cancel(id, { by: "pédiatre" });
+    const res = await PC.remote.cancel(id, { by: "pédiatre", reason: "Annulation par le cabinet" });
     if (!res.ok) { PC.ui.toast(res.error, "error"); return; }
     PC.ui.toast("Rendez-vous annulé, le créneau est libéré.", "success");
     shell.route(shell.currentView);
@@ -684,16 +707,18 @@ PC.pediatricianDashboard = (() => {
       if (detail) { apptDetail(detail.getAttribute("data-appt-detail")); return; }
       const confirmBtn = get("data-appt-confirm");
       if (confirmBtn) {
-        const res = PC.appointments.confirm(confirmBtn.getAttribute("data-appt-confirm"));
-        if (res.ok) { PC.ui.toast("Rendez-vous confirmé, le parent a été notifié.", "success"); shell.route(shell.currentView); }
-        else PC.ui.toast(res.error, "error");
+        PC.remote.confirm(confirmBtn.getAttribute("data-appt-confirm")).then((res) => {
+          if (res.ok) { PC.ui.toast("Rendez-vous confirmé, le parent a été notifié.", "success"); shell.route(shell.currentView); }
+          else PC.ui.toast(res.error, "error");
+        });
         return;
       }
       const complete = get("data-appt-complete");
       if (complete) {
-        const res = PC.appointments.complete(complete.getAttribute("data-appt-complete"));
-        if (res.ok) { PC.ui.toast("Consultation marquée comme terminée. Le parent peut désormais vous évaluer.", "success"); shell.route(shell.currentView); }
-        else PC.ui.toast(res.error, "error");
+        PC.remote.complete(complete.getAttribute("data-appt-complete")).then((res) => {
+          if (res.ok) { PC.ui.toast("Consultation marquée comme terminée. Le parent peut désormais vous évaluer.", "success"); shell.route(shell.currentView); }
+          else PC.ui.toast(res.error, "error");
+        });
         return;
       }
       const cancelBtn = get("data-appt-cancel");

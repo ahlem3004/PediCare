@@ -436,74 +436,69 @@ PC.booking = (() => {
     const btn = document.getElementById("wizardConfirm");
     if (btn) { btn.disabled = true; btn.innerHTML = `<span class="spinner"></span> Confirmation…`; }
 
-    setTimeout(() => {
-      let parentId = user ? user.id : "";
-      let childId = state.childId;
-
-      /* Création automatique d'un compte parent invité si nécessaire */
-      if (!user && state.childDraft) {
-        const draft = state.childDraft;
-        const existing = PC.db.repositories.users.findBy((u) => u.email && u.email.toLowerCase() === (draft.email || "").toLowerCase());
-        if (existing && existing.role === "parent") {
-          parentId = existing.id;
-        } else if (draft.email && U.isEmail(draft.email)) {
-          const created = PC.RegistrationService.register("parent", {
-            firstName: draft.parentName.split(" ")[0],
-            lastName: draft.parentName.split(" ").slice(1).join(" ") || draft.parentName.split(" ")[0],
-            email: draft.email,
-            phone: draft.phone,
-            password: PC.config.demoPassword,
-            confirm: PC.config.demoPassword,
-            address: "Tiaret"
-          });
-          if (created.ok) parentId = created.user.id;
-        }
-        if (parentId) {
-          const childRecord = PC.Children.add(parentId, {
-            firstName: draft.firstName, lastName: draft.lastName,
-            birthDate: draft.birthDate, sex: draft.sex
-          });
-          childId = childRecord.id;
-        }
+    setTimeout(async () => {
+      /* Le parcours invité n'est plus autorisé : réserver exige un compte parent
+         afin que le rendez-vous soit rattaché à une identité serveur vérifiée. */
+      if (!user) {
+        if (btn) { btn.disabled = false; btn.innerHTML = `${icon("calendar-check")} Confirmer le rendez-vous`; PC.icons(); }
+        PC.ui.open({
+          size: "sm",
+          title: "Un compte est nécessaire",
+          body: `<div class="confirm-box">
+              <div class="confirm-ic">${icon("user-round-check")}</div>
+              <p>Pour garantir la traçabilité des rendez-vous, la réservation se fait depuis un compte parent. La création prend moins d'une minute et vos réservations sont conservées dans votre espace.</p>
+            </div>`,
+          foot: `<a class="btn btn-outline" href="register.html?role=parent">Créer un compte</a>
+                 <a class="btn btn-primary" href="login.html?next=book.html${state.doctorId ? `%3Fdoctor%3D${encodeURIComponent(state.doctorId)}` : ""}">Se connecter</a>`
+        });
+        return;
       }
 
-      const result = PC.appointments.create({
-        parentId, enfantId: childId,
+      const result = await PC.remote.book({
         pediatreId: state.doctorId,
-        date: state.date, heure: state.time, motif: state.motif,
+        enfantId: state.childId || "",
+        date: state.date,
+        heure: state.time,
+        motif: state.motif,
         childName: state.childDraft ? `${state.childDraft.firstName} ${state.childDraft.lastName}` : "",
         parentName: state.childDraft ? state.childDraft.parentName : "",
         phone: state.childDraft ? state.childDraft.phone : ""
       });
 
       if (!result.ok) {
+        if (btn) { btn.disabled = false; btn.innerHTML = `${icon("calendar-check")} Confirmer le rendez-vous`; PC.icons(); }
         PC.ui.toast(result.error, "error", "Créneau indisponible");
         state.created = null;
         state.time = "";
         state.step = 3;
+        /* Le créneau vient d'être pris : on recharge l'agenda réel du cabinet. */
+        if (result.code === "CONFLICT" || result.status === 409) await PC.apiBridge.hydrateSlots();
         render();
         return;
       }
 
-      const appt = result.appointment;
-      /* Le rendez-vous est confirmé immédiatement côté démonstration */
-      PC.appointments.confirm(appt.id);
-      const confirmed = PC.appointments.find(appt.id);
-      state.created = confirmed;
+      state.created = result.appointment;
       render();
-      PC.ui.toast("Rendez-vous confirmé ! Votre fiche PDF est prête.", "success", "Réservation réussie");
-    }, 520);
+      PC.ui.toast(
+        result.appointment.status === "confirmed"
+          ? "Rendez-vous confirmé ! Votre fiche PDF est prête."
+          : "Rendez-vous enregistré. Le cabinet doit le confirmer.",
+        "success", "Réservation réussie"
+      );
+    }, 320);
   }
 
   function renderSuccess() {
     const appt = state.created;
     const doctor = PC.pediatricians.find(appt.pediatreId);
-    const isGuest = !appt.parentId;
+    const pending = appt.status === "pending";
     return `
       <div class="success-panel">
         <div class="success-icon">${icon("check")}</div>
-        <h3>Votre rendez-vous est confirmé</h3>
-        <p>Un code de vérification unique a été généré. Présentez cette fiche (ou le code) au secrétariat du cabinet le jour de la consultation.</p>
+        <h3>${pending ? "Votre rendez-vous est enregistré" : "Votre rendez-vous est confirmé"}</h3>
+        <p>${pending
+          ? "Le cabinet doit confirmer le créneau ; vous recevrez une notification dès sa validation. Le code de vérification ci-dessous reste valable."
+          : "Un code de vérification unique a été généré. Présentez cette fiche (ou le code) au secrétariat du cabinet le jour de la consultation."}</p>
         <div class="code-display">
           <div>
             <small>Code de vérification</small>
@@ -525,7 +520,7 @@ PC.booking = (() => {
           <button class="btn btn-soft" id="goMySpace">${icon("layout-dashboard")} Mon espace</button>
           <a class="btn btn-ghost" href="doctors.html">${icon("calendar-plus")} Nouveau rendez-vous</a>
         </div>
-        ${isGuest ? `<p class="field-hint mt-24">${icon("info")} Réservation effectuée sans compte : elle n'apparaîtra pas dans un tableau de bord. Créez un compte parent pour suivre vos rendez-vous.</p>` : ""}
+
       </div>`;
   }
 
@@ -593,7 +588,7 @@ PC.booking = (() => {
       </form>`,
       foot: `<button class="btn btn-outline" data-modal-close>Annuler</button><button class="btn btn-primary" id="cfSave">${icon("check")} ${isEdit ? "Enregistrer" : "Ajouter l'enfant"}</button>`,
       onMount: (dialogEl) => {
-        dialogEl.querySelector("#cfSave").addEventListener("click", () => {
+        dialogEl.querySelector("#cfSave").addEventListener("click", async () => {
           const form = dialogEl.querySelector("#childFormBooking");
           const result = PC.ui.validate(form, [
             { name: "firstName", required: true },
@@ -612,15 +607,17 @@ PC.booking = (() => {
             if (onSaved) onSaved();
             return;
           }
-          if (isEdit) PC.Children.update(child.id, result.values);
-          else {
-            const created = PC.Children.add(actor.id, result.values);
-            state.childId = created.id;
+          if (isEdit) {
+            const updated = await PC.remote.updateChild(child.id, result.values);
+            if (!updated.ok) { PC.ui.toast(updated.error, "error"); return; }
+          } else {
+            const created = await PC.remote.addChild(result.values);
+            if (!created.ok) { PC.ui.toast(created.error, "error"); return; }
+            state.childId = created.child.id;
             state.step = Math.max(state.step, 2);
-            children = PC.Children.forParent(actor.id);
             PC.ui.toast("Enfant ajouté à votre profil.", "success");
           }
-          if (!isEdit) children = PC.Children.forParent(actor.id);
+          if (actor) children = PC.Children.forParent(actor.id);
           dialog.close();
           if (onSaved) onSaved();
         });

@@ -9,6 +9,7 @@
  */
 const { getPrisma } = require('../lib/db');
 const { unauthorized, forbidden } = require('../lib/errors');
+const { credentialFingerprint } = require('../lib/password');
 
 const PUBLIC_USER_SELECT = {
   id: true,
@@ -43,6 +44,7 @@ const loadUser = async (req, _res, next) => {
       where: { id: userId },
       select: {
         ...PUBLIC_USER_SELECT,
+        passwordHash: true, // uniquement pour vérifier l'empreinte de session
         parentProfile: { select: { userId: true, emergencyTel: true } },
         pediatricianProfile: {
           select: {
@@ -60,6 +62,18 @@ const loadUser = async (req, _res, next) => {
       return next();
     }
 
+    // Le mot de passe a-t-il changé depuis l'ouverture de la session ?
+    // Comparaison d'empreintes : invalide les sessions ouvertes ailleurs,
+    // quel que soit le magasin de sessions utilisé.
+    const expected = req.session?.credentialFingerprint;
+    if (expected && expected !== credentialFingerprint(user.passwordHash)) {
+      req.session?.destroy?.(() => {});
+      req.user = null;
+      return next();
+    }
+
+    // Le hachage ne doit jamais quitter le serveur, même par erreur.
+    delete user.passwordHash;
     req.user = user;
     return next();
   } catch (error) {

@@ -450,14 +450,15 @@ PC.secretaryDashboard = (() => {
       mount: () => {
         const form = document.getElementById("secProfileForm");
         if (!form) return;
-        form.addEventListener("submit", (e) => {
+        form.addEventListener("submit", async (e) => {
           e.preventDefault();
           const res = PC.ui.validate(form, [
             { name: "firstName", required: true }, { name: "lastName", required: true },
             { name: "phone", required: true, checks: [PC.ui.rules.phone] }
           ]);
           if (!res.ok) return;
-          PC.auth.updateProfile(user.id, { firstName: res.values.firstName, lastName: res.values.lastName, phone: res.values.phone, address: res.values.address });
+          const saved = await PC.remote.updateProfile({ firstName: res.values.firstName, lastName: res.values.lastName, phone: res.values.phone, address: res.values.address });
+          if (!saved.ok) { PC.ui.toast(saved.error, "error"); return; }
           user = PC.auth.current();
           PC.ui.toast("Profil mis à jour.", "success");
         });
@@ -509,20 +510,19 @@ PC.secretaryDashboard = (() => {
         };
         fillTimes();
         dateSelect.addEventListener("change", fillTimes);
-        dialog.querySelector("#maSave").addEventListener("click", () => {
+        dialog.querySelector("#maSave").addEventListener("click", async () => {
           const res = PC.ui.validate(form, [
             { name: "childName", required: true }, { name: "parentName", required: true },
             { name: "phone", required: true, checks: [PC.ui.rules.phone] },
             { name: "date", required: true }, { name: "time", required: true }
           ]);
           if (!res.ok) return;
-          const created = PC.appointments.create({
+          const created = await PC.remote.book({
             pediatreId: user.pediatreId, date: res.values.date, heure: res.values.time,
             childName: res.values.childName, parentName: res.values.parentName,
-            phone: res.values.phone, motif: res.values.motif || "Consultation",
-            source: "secretaire", secretaireId: user.id, status: "confirmed"
+            phone: res.values.phone, motif: res.values.motif || "Consultation"
           });
-          if (!created.ok) { PC.ui.toast(created.error, "error"); return; }
+          if (!created.ok) { PC.ui.toast(created.error, "error", "Créneau indisponible"); return; }
           PC.ui.toast("Rendez-vous créé et confirmé.", "success");
           dialog.__api.close();
           shell.route(shell.currentView);
@@ -629,7 +629,7 @@ PC.secretaryDashboard = (() => {
       confirmLabel: "Annuler le rendez-vous", tone: "danger", icon: "calendar-x"
     });
     if (!ok) return;
-    const res = PC.appointments.cancel(id, { by: "secrétaire" });
+    const res = await PC.remote.cancel(id, { by: "secrétaire", reason: "Annulation par le secrétariat" });
     if (!res.ok) { PC.ui.toast(res.error, "error"); return; }
     PC.ui.toast("Rendez-vous annulé et créneau libéré.", "success");
     shell.route(shell.currentView);
@@ -644,14 +644,18 @@ PC.secretaryDashboard = (() => {
       if (detail) { apptDetail(detail.getAttribute("data-appt-detail")); return; }
       const confirmBtn = get("data-appt-confirm");
       if (confirmBtn) {
-        const res = PC.appointments.confirm(confirmBtn.getAttribute("data-appt-confirm"));
-        if (res.ok) { PC.ui.toast("Rendez-vous confirmé.", "success"); shell.route(shell.currentView); }
+        PC.remote.confirm(confirmBtn.getAttribute("data-appt-confirm")).then((res) => {
+          if (res.ok) { PC.ui.toast("Rendez-vous confirmé.", "success"); shell.route(shell.currentView); }
+          else PC.ui.toast(res.error, "error");
+        });
         return;
       }
       const complete = get("data-appt-complete");
       if (complete) {
-        const res = PC.appointments.complete(complete.getAttribute("data-appt-complete"));
-        if (res.ok) { PC.ui.toast("Patient marqué comme arrivé / consultation terminée.", "success"); shell.route(shell.currentView); }
+        PC.remote.complete(complete.getAttribute("data-appt-complete")).then((res) => {
+          if (res.ok) { PC.ui.toast("Patient marqué comme arrivé / consultation terminée.", "success"); shell.route(shell.currentView); }
+          else PC.ui.toast(res.error, "error");
+        });
         return;
       }
       const cancelBtn = get("data-appt-cancel");

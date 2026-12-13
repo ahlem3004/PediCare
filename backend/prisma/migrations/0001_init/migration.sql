@@ -121,7 +121,10 @@ CREATE TABLE "schedules" (
     "created_at"           TIMESTAMPTZ(3) NOT NULL DEFAULT CURRENT_TIMESTAMP,
     CONSTRAINT "schedules_pkey" PRIMARY KEY ("id"),
     CONSTRAINT "schedules_weekday_valid" CHECK ("weekday" BETWEEN 0 AND 6),
-    CONSTRAINT "schedules_closed_has_no_slots" CHECK (NOT "is_open" OR cardinality("slots") > 0)
+    -- Un jour ouvert doit proposer des horaires ; un jour fermé n'en propose pas.
+    CONSTRAINT "schedules_hours_consistency" CHECK (
+        ("is_open" AND cardinality("slots") > 0) OR (NOT "is_open" AND cardinality("slots") = 0)
+    )
 );
 CREATE UNIQUE INDEX "schedules_pediatrician_user_id_weekday_key" ON "schedules"("pediatrician_user_id", "weekday");
 
@@ -169,14 +172,27 @@ CREATE TABLE "appointments" (
     CONSTRAINT "appointments_cancel_reason_only_cancelled" CHECK ("cancel_reason" IS NULL OR "status" = 'CANCELLED')
 );
 CREATE UNIQUE INDEX "appointments_code_key" ON "appointments"("code");
-CREATE UNIQUE INDEX "appointments_slot_id_key" ON "appointments"("slot_id");
 
 -- **Garantie anti-double-réservation au niveau base de données** :
--- deux rendez-vous actifs ne peuvent jamais occuper le même couple
--- (pédiatre, date, heure). Un rendez-vous annulé libère la place.
+-- deux rendez-vous *actifs* ne peuvent jamais occuper le même créneau ni le
+-- même couple (pédiatre, date, heure). L'index est partiel : un rendez-vous
+-- annulé libère la place, tout en conservant l'historique.
+--
+-- L'unicité de `slot_id` est donc elle aussi partielle : sans cela, un créneau
+-- annulé resterait bloqué pour toujours (un seul enregistrement historique
+-- pourrait y être rattaché).
+CREATE UNIQUE INDEX "appointments_active_slot_key"
+    ON "appointments"("slot_id")
+    WHERE "status" IN ('PENDING', 'CONFIRMED', 'COMPLETED', 'NO_SHOW');
+
 CREATE UNIQUE INDEX "appointments_active_doctor_slot_key"
     ON "appointments"("pediatrician_user_id", "date", "time")
     WHERE "status" IN ('PENDING', 'CONFIRMED', 'COMPLETED', 'NO_SHOW');
+
+-- Verrouillage consultatif transactionnel : garantit la sérialisation des
+-- réservations concurrentes sur un même créneau (complément de l'index).
+COMMENT ON INDEX "appointments_active_doctor_slot_key" IS
+  'Empêche toute double réservation active : (pédiatre, date, heure).';
 
 CREATE INDEX "appointments_parent_id_status_idx" ON "appointments"("parent_id", "status");
 CREATE INDEX "appointments_pediatrician_user_id_date_time_idx" ON "appointments"("pediatrician_user_id", "date", "time");
@@ -359,14 +375,28 @@ CREATE TRIGGER "appointments_slot_consistency" BEFORE INSERT OR UPDATE ON "appoi
     FOR EACH ROW EXECUTE FUNCTION pedicare_appointment_slot_consistency();
 
 CREATE OR REPLACE FUNCTION pedicare_slot_status_sync() RETURNS trigger AS $$
+DECLARE
+    is_active BOOLEAN;
 BEGIN
-    IF TG_OP = 'INSERT' THEN
-        UPDATE "appointment_slots" SET "status" = 'BOOKED' WHERE "id" = NEW.slot_id;
-    ELSIF TG_OP = 'UPDATE' AND NEW."status" = 'CANCELLED' AND OLD."status" <> 'CANCELLED' THEN
+    -- 1. Changement de créneau (reprogrammation) : l'ancien redevient libre.
+    IF TG_OP = 'UPDATE' AND NEW.slot_id <> OLD.slot_id THEN
+        UPDATE "appointment_slots" SET "status" = 'OPEN'
+         WHERE "id" = OLD.slot_id AND "status" = 'BOOKED';
+    END IF;
+
+    -- 2. État du créneau courant, déduit du statut du rendez-vous.
+    is_active := NEW."status" IN ('PENDING', 'CONFIRMED', 'COMPLETED', 'NO_SHOW');
+
+    IF TG_OP = 'INSERT' OR NEW.slot_id <> OLD.slot_id THEN
+        IF is_active THEN
+            UPDATE "appointment_slots" SET "status" = 'BOOKED' WHERE "id" = NEW.slot_id;
+        END IF;
+    ELSIF NEW."status" = 'CANCELLED' AND OLD."status" <> 'CANCELLED' THEN
         UPDATE "appointment_slots" SET "status" = 'OPEN' WHERE "id" = NEW.slot_id;
-    ELSIF TG_OP = 'UPDATE' AND NEW."status" <> 'CANCELLED' AND OLD."status" = 'CANCELLED' THEN
+    ELSIF is_active AND OLD."status" = 'CANCELLED' THEN
         UPDATE "appointment_slots" SET "status" = 'BOOKED' WHERE "id" = NEW.slot_id;
     END IF;
+
     RETURN NULL;
 END;
 $$ LANGUAGE plpgsql;

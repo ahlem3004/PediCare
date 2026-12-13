@@ -456,7 +456,8 @@ PC.adminDashboard = (() => {
       confirmLabel: "Valider le profil", icon: "shield-check"
     });
     if (!ok) return;
-    PC.pediatricians.validate(id);
+    const result = await PC.remote.validateDoctor(id);
+    if (!result.ok) { PC.ui.toast(result.error, "error"); return; }
     PC.ui.toast("Profil validé et publié dans l'annuaire.", "success");
     shell.route(shell.currentView);
   }
@@ -470,7 +471,8 @@ PC.adminDashboard = (() => {
       confirmLabel: "Refuser", tone: "danger", icon: "shield-x"
     });
     if (!ok) return;
-    PC.pediatricians.reject(id);
+    const result = await PC.remote.rejectDoctor(id, "Demande refusée par l'administrateur");
+    if (!result.ok) { PC.ui.toast(result.error, "error"); return; }
     PC.ui.toast("Demande d'inscription refusée.", "success");
     shell.route(shell.currentView);
   }
@@ -481,10 +483,12 @@ PC.adminDashboard = (() => {
     if (d.status === "active") {
       const ok = await PC.ui.confirm({ title: "Suspendre ce compte ?", message: `Le profil du Dr ${U.esc(d.lastName)} sera retiré de l'annuaire public.`, confirmLabel: "Suspendre", tone: "danger", icon: "eye-off" });
       if (!ok) return;
-      PC.pediatricians.suspend(id);
+      const result = await PC.remote.suspendUser(id, "Suspension prononcée par l'administrateur");
+      if (!result.ok) { PC.ui.toast(result.error, "error"); return; }
       PC.ui.toast("Compte suspendu.", "success");
     } else {
-      PC.pediatricians.reactivate(id);
+      const result = await PC.remote.reactivateUser(id);
+      if (!result.ok) { PC.ui.toast(result.error, "error"); return; }
       PC.ui.toast("Compte réactivé.", "success");
     }
     shell.route(shell.currentView);
@@ -579,7 +583,7 @@ PC.adminDashboard = (() => {
     });
     document.addEventListener("click", (e) => {
       if (e.target.closest("[data-read-all]")) {
-        PC.Notifications.markAllRead(user.id);
+        PC.remote.markAllNotificationsRead();
         PC.ui.toast("Notifications marquées comme lues.", "success");
         shell.route(shell.currentView);
       }

@@ -202,7 +202,6 @@ class AppointmentRepository extends BaseRepository {
     return this.db.findUnique({
       where: { id },
       include: {
-        slot: true,
         evaluation: true,
         parent: { select: { id: true, firstName: true, lastName: true, email: true } },
         child: true,
@@ -215,6 +214,13 @@ class AppointmentRepository extends BaseRepository {
       where,
       include: { evaluation: true, slot: true },
       ...options,
+    });
+  }
+
+  /** Rendez-vous actif d'un créneau (contrainte métier : zéro ou un). */
+  findActiveForSlot(slotId) {
+    return this.db.findFirst({
+      where: { slotId, status: { in: ['PENDING', 'CONFIRMED', 'COMPLETED', 'NO_SHOW'] } },
     });
   }
 }

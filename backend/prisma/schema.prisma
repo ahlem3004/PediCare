@@ -239,10 +239,12 @@ model AppointmentSlot {
   status             SlotStatus @default(OPEN)
   createdAt          DateTime   @default(now()) @map("created_at") @db.Timestamptz(3)
 
-  pediatrician Pediatrician  @relation(fields: [pediatricianUserId], references: [userId], onDelete: Cascade, onUpdate: Cascade)
-  appointment  Appointment?
+  pediatrician Pediatrician @relation(fields: [pediatricianUserId], references: [userId], onDelete: Cascade, onUpdate: Cascade)
+  /// Historique : un créneau peut avoir plusieurs rendez-vous annulés, mais un
+  /// seul actif (garanti par un index unique partiel côté PostgreSQL).
+  appointments Appointment[]
 
-  @@unique([pediatricianUserId, date, time], name: "slot_doctor_date_time_key")
+  @@unique([pediatricianUserId, date, time], map: "slot_doctor_date_time_key")
   @@index([date, status])
   @@index([pediatricianUserId, status])
   @@map("appointment_slots")
@@ -256,7 +258,10 @@ model Appointment {
   id              String            @id @default(uuid()) @db.Uuid
   /// Code de vérification imprimé sur le PDF (unique).
   code            String            @unique @db.VarChar(20)
-  slotId          String            @unique @map("slot_id") @db.Uuid
+  /// L'unicité n'est pas portée par la colonne mais par un index unique
+  /// **partiel** (statuts actifs uniquement), créé par la migration : un
+  /// créneau annulé peut ainsi être réservé à nouveau.
+  slotId          String            @map("slot_id") @db.Uuid
   parentId        String?           @map("parent_id") @db.Uuid
   childId         String?           @map("child_id") @db.Uuid
   pediatricianId  String            @map("pediatrician_user_id") @db.Uuid
@@ -285,6 +290,7 @@ model Appointment {
   secretary     User?           @relation("AppointmentSecretary", fields: [secretaryId], references: [id], onDelete: SetNull, onUpdate: Cascade)
   evaluation    Evaluation?
 
+  @@index([slotId])
   @@index([parentId, status])
   @@index([pediatricianId, date, time])
   @@index([date, status])

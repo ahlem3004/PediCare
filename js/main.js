@@ -107,7 +107,7 @@ PC.home = (() => {
   function contactForm() {
     const form = document.getElementById("contactForm");
     if (!form) return;
-    form.addEventListener("submit", (e) => {
+    form.addEventListener("submit", async (e) => {
       e.preventDefault();
       const result = PC.ui.validate(form, [
         { name: "name", required: true },
@@ -116,21 +116,23 @@ PC.home = (() => {
         { name: "message", required: true, checks: [PC.ui.rules.min(10)] }
       ]);
       if (!result.ok) return;
-      PC.db.repositories.messages.insert({
-        name: result.values.name, email: result.values.email,
-        subject: result.values.subject, message: result.values.message,
-        read: false, createdAt: new Date().toISOString()
-      });
-      const admins = PC.db.repositories.users.filter((u) => u.role === "admin");
-      admins.forEach((admin) => PC.Notifications.push(admin.id, {
-        type: "info", title: "Nouveau message de contact",
-        message: `${result.values.name} : ${result.values.subject}`
-      }));
-      form.reset();
-      PC.ui.clearErrors(form);
-      PC.ui.toast("Votre message a bien été enregistré (démonstration). L'équipe vous répondra rapidement.", "success", "Message envoyé");
-      const note = form.querySelector("[data-contact-note]");
-      if (note) note.textContent = "Message enregistré dans la boîte de démonstration de l'administrateur.";
+      const submitBtn = form.querySelector("[type=submit]");
+      if (submitBtn) submitBtn.disabled = true;
+      try {
+        await PC.api.contact.send({
+          name: result.values.name, email: result.values.email,
+          subject: result.values.subject, message: result.values.message
+        });
+        form.reset();
+        PC.ui.clearErrors(form);
+        PC.ui.toast("Votre message a bien été enregistré. Les administrateurs le verront dans leur espace.", "success", "Message envoyé");
+        const note = form.querySelector("[data-contact-note]");
+        if (note) note.textContent = "Message transmis à l'administrateur de la plateforme.";
+      } catch (err) {
+        PC.ui.toast(err.message, "error", "Envoi impossible");
+      } finally {
+        if (submitBtn) submitBtn.disabled = false;
+      }
     });
   }
 

@@ -48,8 +48,8 @@ class ContactService {
   async list({ page = 1, pageSize = 20, unreadOnly = false } = {}) {
     const where = unreadOnly ? { read: false } : {};
     const [items, total] = await Promise.all([
-      this.messages.findMany({
-        where, orderBy: { createdAt: 'desc' }, skip: (page - 1) * pageSize, take: pageSize,
+      this.messages.findMany(where, {
+        orderBy: { createdAt: 'desc' }, skip: (page - 1) * pageSize, take: pageSize,
       }),
       this.messages.count(where),
     ]);

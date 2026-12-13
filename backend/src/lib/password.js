@@ -39,4 +39,16 @@ const PASSWORD_POLICY = {
   message: 'Le mot de passe doit contenir au moins 8 caractères, dont une lettre et un chiffre.',
 };
 
-module.exports = { hashPassword, verifyPassword, PASSWORD_POLICY };
+/**
+ * Empreinte courte du hachage stocké. Conservée dans la session : si le mot de
+ * passe change (ou est réinitialisé), l'empreinte ne correspond plus et la
+ * session devient invalide. Cela fonctionne quel que soit le magasin de
+ * sessions (mémoire en test, PostgreSQL en production).
+ */
+const credentialFingerprint = (passwordHash) => {
+  if (typeof passwordHash !== 'string' || !passwordHash) return '';
+  const crypto = require('node:crypto');
+  return crypto.createHash('sha256').update(passwordHash).digest('hex').slice(0, 32);
+};
+
+module.exports = { hashPassword, verifyPassword, credentialFingerprint, PASSWORD_POLICY };

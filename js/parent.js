@@ -457,7 +457,7 @@ PC.parentDashboard = (() => {
         </div>`,
       mount: () => {
         const form = document.getElementById("parentProfileForm");
-        form.addEventListener("submit", (e) => {
+        form.addEventListener("submit", async (e) => {
           e.preventDefault();
           const result = PC.ui.validate(form, [
             { name: "firstName", required: true },
@@ -465,17 +465,18 @@ PC.parentDashboard = (() => {
             { name: "phone", required: true, checks: [PC.ui.rules.phone] }
           ]);
           if (!result.ok) return;
-          PC.auth.updateProfile(user.id, {
+          const saved = await PC.remote.updateProfile({
             firstName: result.values.firstName.trim(), lastName: result.values.lastName.trim(),
             phone: result.values.phone, address: result.values.address,
             notifyEmail: form.elements.notifyEmail.checked, notifySms: form.elements.notifySms.checked
           });
+          if (!saved.ok) { PC.ui.toast(saved.error, "error"); return; }
           user = PC.auth.current();
           PC.ui.toast("Profil mis à jour avec succès.", "success");
           refreshTopbarUser();
         });
         const pwForm = document.getElementById("parentPasswordForm");
-        pwForm.addEventListener("submit", (e) => {
+        pwForm.addEventListener("submit", async (e) => {
           e.preventDefault();
           const result = PC.ui.validate(pwForm, [
             { name: "current", required: true },
@@ -483,7 +484,7 @@ PC.parentDashboard = (() => {
             { name: "confirm", required: true, checks: [PC.ui.rules.match("password", "Les mots de passe")] }
           ]);
           if (!result.ok) return;
-          const response = PC.auth.changePassword(user.id, result.values.current, result.values.password);
+          const response = await PC.remote.changePassword(result.values.current, result.values.password);
           if (!response.ok) {
             PC.ui.setError(pwForm.elements.current, response.error);
             PC.ui.alertBox(pwForm, response.error, "error");
@@ -599,7 +600,7 @@ PC.parentDashboard = (() => {
     });
     if (!ok) return;
     const reason = "Annulation demandée par le parent";
-    const response = PC.appointments.cancel(id, { by: "parent", reason });
+    const response = await PC.remote.cancel(id, { by: "parent", reason });
     if (!response.ok) { PC.ui.toast(response.error, "error"); return; }
     PC.ui.toast("Rendez-vous annulé. Le créneau est de nouveau disponible.", "success");
     shell.route(shell.currentView);
@@ -630,14 +631,12 @@ PC.parentDashboard = (() => {
         const stars = dialog.querySelectorAll("[data-note]");
         const paint = (value) => stars.forEach((s) => s.classList.toggle("is-on", Number(s.getAttribute("data-note")) <= value));
         stars.forEach((s) => s.addEventListener("click", () => { note = Number(s.getAttribute("data-note")); paint(note); }));
-        dialog.querySelector("#saveEval").addEventListener("click", () => {
+        dialog.querySelector("#saveEval").addEventListener("click", async () => {
           const comment = dialog.querySelector("#evalComment").value.trim();
-          const response = PC.EvaluationService.add({
-            parentId: user.id, pediatreId: a.pediatreId, rendezVousId: a.id, note, commentaire: comment
-          });
+          const response = await PC.remote.evaluate(a.id, { note, commentaire: comment });
           if (!response.ok) { PC.ui.toast(response.error, "error"); return; }
           dialog.querySelector("[data-modal-close]").click();
-          PC.ui.toast("Merci ! Votre évaluation a été publiée (démonstration).", "success");
+          PC.ui.toast("Merci ! Votre évaluation a été publiée.", "success");
           shell.route(shell.currentView);
         });
         PC.icons();
@@ -671,7 +670,8 @@ PC.parentDashboard = (() => {
       confirmLabel: "Supprimer", tone: "danger", icon: "trash-2"
     });
     if (!ok) return;
-    PC.Children.remove(id);
+    const result = await PC.remote.removeChild(id);
+    if (!result.ok) { PC.ui.toast(result.error, "error"); return; }
     PC.ui.toast("Profil de l'enfant supprimé.", "success");
     shell.route(shell.currentView);
   }
@@ -718,7 +718,7 @@ PC.parentDashboard = (() => {
       }
       const readAll = target("data-read-all");
       if (readAll) {
-        PC.Notifications.markAllRead(user.id);
+        PC.remote.markAllNotificationsRead();
         PC.ui.toast("Notifications marquées comme lues.", "success");
         shell.route(shell.currentView);
         return;

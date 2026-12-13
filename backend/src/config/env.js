@@ -59,7 +59,7 @@ module.exports = {
   sessionSecret: process.env.SESSION_SECRET || 'pedicare-developpement-secret-non-prod',
   sessionTtlMs: Number(process.env.SESSION_TTL_MS || 1000 * 60 * 60 * 8),
   allowedOrigins,
-  demoPassword: process.env.SEED_DEMO_PASSWORD || 'Demo1234',
+  demoPassword: process.env.SEED_DEMO_PASSWORD || 'Pedicare2026',
   demoSeedEnabled: !isProduction,
   apiPrefix: '/api/v1',
   timezone: 'Africa/Algiers',

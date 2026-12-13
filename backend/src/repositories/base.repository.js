@@ -18,8 +18,9 @@ class BaseRepository {
   findOne(where, options = {}) { return this.db.findFirst({ where, ...options }); }
   findMany(where = {}, options = {}) { return this.db.findMany({ where, ...options }); }
   count(where = {}) { return this.db.count({ where }); }
-  create(data, options = {}) { return this.db.create({ data, ...options }); }
-  createMany(data, options = {}) { return this.db.createMany({ data, ...options }); }
+  /** `payload` est la valeur Prisma : { data } ou { data, include, select… }. */
+  create(payload, options = {}) { return this.db.create({ ...payload, ...options }); }
+  createMany(payload, options = {}) { return this.db.createMany({ ...payload, ...options }); }
   update(id, data, options = {}) { return this.db.update({ where: { id }, data, ...options }); }
   updateMany(where, data) { return this.db.updateMany({ where, data }); }
   delete(id, options = {}) { return this.db.delete({ where: { id }, ...options }); }

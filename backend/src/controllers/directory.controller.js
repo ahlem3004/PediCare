@@ -34,4 +34,8 @@ const availability = asyncHandler(async (req, res) => {
   res.json({ data: await planning.availability(req.params.id, req.query.date) });
 });
 
-module.exports = { list, detail, facets, agenda, availability, directory };
+const updateOwnProfile = asyncHandler(async (req, res) => {
+  res.json({ data: await directory.updateOwnProfile(req.user, req.body) });
+});
+
+module.exports = { list, detail, facets, agenda, availability, updateOwnProfile, directory };

@@ -35,7 +35,7 @@ PC.shell = (() => {
       onMount: (dialog) => {
         const btn = dialog.querySelector("#markAllRead");
         if (btn) btn.addEventListener("click", () => {
-          PC.Notifications.markAllRead(user.id);
+          PC.remote.markAllNotificationsRead();
           dialog.__api.close();
           refreshShell();
           PC.ui.toast("Toutes les notifications sont marquées comme lues.", "success");

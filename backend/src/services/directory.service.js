@@ -156,10 +156,22 @@ class DirectoryService {
     if (actor.role !== 'ADMIN') delete data.visible;
     if (typeof data.fee === 'number' && (data.fee < 0 || data.fee > 100000)) throw forbidden('Tarif invalide.');
 
-    const updated = await getPrisma().pediatrician.update({
-      where: { userId: doctorId },
-      data,
-      include: { user: { select: { firstName: true, lastName: true, photo: true, phone: true } } },
+    // Identité : colonnes de `users`, jamais le rôle ni le statut.
+    const identity = {};
+    ['firstName', 'lastName', 'phone'].forEach((key) => {
+      if (payload[key] !== undefined) identity[key] = payload[key];
+    });
+    if (!payload.address && payload.clinic) identity.address = payload.clinic;
+
+    const updated = await getPrisma().$transaction(async (tx) => {
+      if (Object.keys(identity).length) {
+        await tx.user.update({ where: { id: doctorId }, data: identity });
+      }
+      return tx.pediatrician.update({
+        where: { userId: doctorId },
+        data,
+        include: { user: { select: { firstName: true, lastName: true, photo: true, phone: true } } },
+      });
     });
     return toPublicDoctor(updated);
   }

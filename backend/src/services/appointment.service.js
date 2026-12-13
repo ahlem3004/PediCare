@@ -113,6 +113,13 @@ class AppointmentService {
     if (!time.isValidISOTime(heure)) throw badRequest('Heure invalide (HH:MM).');
     if (time.compareISO(date, time.toISODate()) < 0) throw badRequest('La date choisie est déjà passée.');
 
+    // Un membre du cabinet ne peut réserver que pour SON cabinet.
+    if (actor.role === 'SECRETAIRE') {
+      const scope = await this.scopeFor(actor);
+      if (scope.doctorId !== pediatreId) throw forbidden('Ce cabinet n’est pas le vôtre.');
+    }
+    if (actor.role === 'PEDIATRE' && actor.id !== pediatreId) throw forbidden();
+
     const doctor = await this.pediatricians.pricingFor(pediatreId);
     if (!doctor || doctor.validationStatus !== 'ACTIVE' || doctor.userStatus !== 'ACTIVE') {
       throw notFound('Ce pédiatre n’est pas disponible à la réservation.');

@@ -450,6 +450,15 @@
       if (additions.length) repos.slots.insertMany(additions);
     }
 
+    /** Horaires par défaut (matin) utilisés lorsqu'un jour fermé est réouvert. */
+    defaultTimesFor(doctorId) {
+      const doctor = repos.users.find(doctorId);
+      const shift = (doctor && doctor.shift) || "morning";
+      if (shift === "afternoon") return ["13:30", "14:00", "14:30", "15:00", "15:30", "16:00", "16:30"];
+      if (shift === "mixed") return ["08:30", "09:00", "09:30", "10:00", "13:30", "14:00", "14:30"];
+      return ["08:30", "09:00", "09:30", "10:00", "10:30", "11:00", "11:30"];
+    }
+
     addScheduleTime(doctorId, day, time) {
       const doctor = repos.users.find(doctorId);
       const schedule = doctor.schedules.find((s) => s.day === day);

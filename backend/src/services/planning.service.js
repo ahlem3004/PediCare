@@ -200,12 +200,19 @@ class PlanningService {
     return { day: result.weekday, open: result.isOpen, slots: result.slots };
   }
 
-  /** Un secrétaire ne peut agir que sur le cabinet auquel il est rattaché. */
+  /**
+   * Résout le cabinet autorisé pour l'acteur.
+   * `doctorId` absent ⇒ on renvoie le cabinet de l'acteur (pédiatre = lui-même,
+   * secrétaire = son cabinet rattaché) ; sinon la cible doit correspondre.
+   */
   async assertDoctorAccess(actor, doctorId) {
-    if (actor.role === 'ADMIN') return doctorId;
-    if (actor.role === 'PEDIATRE') {
-      if (actor.id !== doctorId) throw forbidden();
+    if (actor.role === 'ADMIN') {
+      if (!doctorId) throw badRequest('Précisez le cabinet concerné.');
       return doctorId;
+    }
+    if (actor.role === 'PEDIATRE') {
+      if (doctorId && actor.id !== doctorId) throw forbidden();
+      return actor.id;
     }
     if (actor.role === 'SECRETAIRE') {
       const secretary = await getPrisma().secretary.findUnique({ where: { userId: actor.id } });

@@ -14,13 +14,23 @@ const startSession = (req, user) => new Promise((resolve, reject) => {
     req.session.userId = user.id;
     req.session.role = user.role;
     req.session.authenticatedAt = new Date().toISOString();
+    if (user.credentialFingerprint) req.session.credentialFingerprint = user.credentialFingerprint;
     return req.session.save((saveError) => (saveError ? reject(saveError) : resolve()));
   });
 });
 
+/** Réémet la session courante avec l'empreinte du hachage à jour. */
+const refreshCredential = async (req) => {
+  const { credentialFingerprint } = await authService.credentialFingerprintFor(req.user.id);
+  req.session.credentialFingerprint = credentialFingerprint;
+  await new Promise((resolve, reject) => {
+    req.session.save((error) => (error ? reject(error) : resolve()));
+  });
+};
+
 const login = asyncHandler(async (req, res) => {
-  const user = await authService.login(req.body);
-  await startSession(req, user);
+  const { credentialFingerprint: fingerprint, ...user } = await authService.login(req.body);
+  await startSession(req, { ...user, credentialFingerprint: fingerprint });
   logger.info('session.started', { userId: user.id, role: user.role });
   res.status(200).json({ data: { user } });
 });
@@ -56,6 +66,9 @@ const updateProfile = asyncHandler(async (req, res) => {
 
 const changePassword = asyncHandler(async (req, res) => {
   await authService.changePassword(req.user.id, req.body);
+  // La session courante est réémise avec la nouvelle empreinte ; les autres
+  // sessions ouvertes avec l'ancien mot de passe ne correspondent plus.
+  await refreshCredential(req);
   // Déconnexion des autres sessions après changement de mot de passe.
   res.json({ data: { updated: true } });
 });

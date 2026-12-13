@@ -27,7 +27,7 @@ const { PlanningService } = require('../src/services/planning.service');
 
 const DATABASE_URL = process.env.DATABASE_URL
   || 'postgresql://pedicare:pedicare@127.0.0.1:5432/pedicare?schema=public';
-const DEMO_PASSWORD = process.env.SEED_DEMO_PASSWORD || 'Demo1234';
+const DEMO_PASSWORD = process.env.SEED_DEMO_PASSWORD || 'Pedicare2026';
 const ROUNDS = Number(process.env.BCRYPT_ROUNDS || 10);
 
 const prisma = new PrismaClient({ adapter: new PrismaPg({ connectionString: DATABASE_URL }) });

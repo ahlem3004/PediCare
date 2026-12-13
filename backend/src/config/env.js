@@ -66,5 +66,9 @@ module.exports = {
   bcryptRounds: Number(process.env.BCRYPT_ROUNDS || (isTest ? 4 : 12)),
   trustProxy: process.env.TRUST_PROXY === 'true',
   logLevel: process.env.LOG_LEVEL || (isTest ? 'silent' : 'info'),
-  frontendDir: path.resolve(__dirname, '..', '..', '..'),
+  // Répertoire servi en statique : racine du dépôt en local, surchargé en
+  // conteneur via FRONTEND_DIR (l'image copie l'interface dans /app).
+  frontendDir: process.env.FRONTEND_DIR
+    ? path.resolve(process.env.FRONTEND_DIR)
+    : path.resolve(__dirname, '..', '..', '..'),
 };

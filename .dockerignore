@@ -1,0 +1,28 @@
+# Dépendances et artefacts locaux
+**/node_modules
+**/.env
+**/.env.*
+!**/.env.example
+**/coverage
+**/dist
+**/build
+
+# Historique et outils de développement
+.git
+.gitignore
+.github
+.vscode
+.idea
+
+# Bases et journaux locaux
+*.log
+*.sqlite
+tmp
+.cache
+
+# Captures et documents temporaires
+*.png
+*.pdf
+!assets/**/*.png
+!assets/**/*.jpg
+!assets/**/*.svg

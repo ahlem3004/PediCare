@@ -1,0 +1,70 @@
+# ============================================================================
+# PediCare — environnement de démonstration complet (PostgreSQL + application)
+#
+#   docker compose up --build
+#   → http://localhost:4000
+#
+# Le seed est rejoué une seule fois au premier démarrage (volume dédié).
+# ============================================================================
+services:
+  db:
+    image: postgres:16-alpine
+    container_name: pedicare-db
+    environment:
+      POSTGRES_USER: pedicare
+      POSTGRES_PASSWORD: pedicare
+      POSTGRES_DB: pedicare
+      # Encodage et fuseau utiles aux dates de rendez-vous.
+      TZ: Africa/Algiers
+    volumes:
+      - db-data:/var/lib/postgresql/data
+    ports:
+      # Exposé uniquement en local pour l'inspection (psql, Prisma Studio).
+      - "127.0.0.1:5433:5432"
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U pedicare -d pedicare"]
+      interval: 5s
+      timeout: 5s
+      retries: 10
+    restart: unless-stopped
+
+  app:
+    build:
+      context: .
+      dockerfile: Dockerfile
+    container_name: pedicare-app
+    depends_on:
+      db:
+        condition: service_healthy
+    environment:
+      NODE_ENV: production
+      PORT: 4000
+      DATABASE_URL: postgresql://pedicare:pedicare@db:5432/pedicare?schema=public
+      # À remplacer impérativement hors démonstration locale :
+      #   openssl rand -hex 32
+      SESSION_SECRET: ${SESSION_SECRET:-demonstration-locale-uniquement-changez-ce-secret}
+      TRUST_PROXY: "true"
+      FRONTEND_DIR: /app
+    ports:
+      - "4000:4000"
+    restart: unless-stopped
+
+  # Service ponctuel : injecte le jeu de démonstration.
+  #   docker compose run --rm seed
+  seed:
+    build:
+      context: .
+      dockerfile: Dockerfile
+    depends_on:
+      db:
+        condition: service_healthy
+    environment:
+      NODE_ENV: development      # le seed refuse de s'exécuter en production
+      DATABASE_URL: postgresql://pedicare:pedicare@db:5432/pedicare?schema=public
+      SEED_DEMO_PASSWORD: ${SEED_DEMO_PASSWORD:-Pedicare2026}
+      BCRYPT_ROUNDS: "10"
+    command: ["node", "prisma/seed.js"]
+    profiles: ["tools"]
+
+volumes:
+  db-data:

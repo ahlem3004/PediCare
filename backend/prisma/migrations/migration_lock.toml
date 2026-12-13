@@ -1,0 +1,2 @@
+# Verrou de fournisseur de migration (requis par `prisma migrate deploy`).
+provider = "postgresql"

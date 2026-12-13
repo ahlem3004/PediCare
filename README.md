@@ -76,6 +76,8 @@ createdb pedicare             # ou : psql -c "CREATE DATABASE pedicare;"
 
 npm run db:migrate            # applique la migration de référence
 npm run db:seed               # insère le jeu de démonstration
+# Variante sans binaires Prisma (réseau restreint) :
+#   npm run db:push           # applique le SQL de référence via pg
 npm start                     # http://localhost:4000
 ```
 

@@ -206,6 +206,24 @@ node ui-flows.js        # 42 tests
 node regressions.js     # 23 tests
 ```
 
+**Total : 142 tests automatisés, tous au vert.** Les tests ne sont pas livrés dans le dépôt (dossier de travail séparé) ;
+les pages se vérifient également à la main à l'aide du tableau des comptes ci-dessus.
+
+### Parcours vérifiés manuellement dans Chromium
+
+| Parcours | Vérification |
+|---|---|
+| Réservation visiteur | 3 étapes, formulaire patient validé, code `PC-…` généré, PDF téléchargé |
+| Réservation parent | 4 étapes, ajout d'enfant en cours de route, créneau confirmé puis visible dans « Mes rendez-vous » |
+| Double réservation | second essai sur le même créneau refusé |
+| PDF | fichier `PediCare-RDV-<code>.pdf` ouvert et relu (logo, code, accents, mentions de démonstration) |
+| Vérification de code (secrétariat) | code complet, sans préfixe, en minuscules, code inexistant |
+| Gestion des créneaux | retrait/ajout d'une heure répercuté sur la réservation, jour fermé, créneau ponctuel |
+| Validation administrateur | profil publié, créneaux générés, connexion ensuite autorisée |
+| Évaluations | note + commentaire publiés, second avis sur le même rendez-vous refusé |
+| Réinitialisation | données restaurées, session effacée, retour à la connexion |
+| Responsive | 390 / 768 / 1024 / 1440 px sans débordement horizontal |
+
 ---
 
 ## 8. Limites connues (choix assumés de la démonstration)

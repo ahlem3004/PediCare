@@ -1,0 +1,60 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Prendre rendez-vous — PediCare</title>
+  <meta name="description" content="Réservez un créneau chez un pédiatre de Tiaret : choix du praticien, de l'enfant, de la date et de l'heure, code de vérification et fiche PDF.">
+  <meta name="theme-color" content="#2563EB">
+  <link rel="icon" href="assets/img/favicon.svg" type="image/svg+xml">
+  <link rel="stylesheet" href="css/style.css">
+  <link rel="stylesheet" href="css/components.css">
+  <link rel="stylesheet" href="css/dashboard.css">
+  <link rel="stylesheet" href="css/responsive.css">
+</head>
+<body>
+  <div id="layout-header"></div>
+
+  <main>
+    <section class="page-hero" style="padding-bottom:42px">
+      <div class="container page-hero-inner">
+        <div>
+          <div class="breadcrumb">
+            <a href="index.html">Accueil</a>
+            <i data-lucide="chevron-right"></i>
+            <a href="doctors.html">Nos pédiatres</a>
+            <i data-lucide="chevron-right"></i>
+            <b>Réservation</b>
+          </div>
+          <h1>Réserver un <span class="text-blue">rendez-vous</span></h1>
+          <p>Quatre étapes, une confirmation immédiate : choisissez le pédiatre, l'enfant, la date et l'heure, puis téléchargez votre fiche PDF.</p>
+        </div>
+        <a class="btn btn-outline" href="doctors.html"><i data-lucide="arrow-left"></i> Revenir à l'annuaire</a>
+      </div>
+    </section>
+
+    <section class="section section--pale" style="padding-top:34px">
+      <div class="container">
+        <div id="bookingRoot"></div>
+        <div class="notice-bar mt-32">
+          <i data-lucide="info"></i>
+          <span>Les créneaux proposés sont générés à partir des horaires de démonstration de chaque cabinet. Un créneau déjà réservé ne peut jamais être attribué deux fois.</span>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <div id="layout-footer"></div>
+
+  <script src="assets/vendor/lucide.min.js"></script>
+  <script src="assets/vendor/jspdf.umd.min.js"></script>
+  <script src="js/core.js"></script>
+  <script src="js/entities.js"></script>
+  <script src="js/storage.js"></script>
+  <script src="js/services.js"></script>
+  <script src="js/ui.js"></script>
+  <script src="js/layout.js"></script>
+  <script src="js/pdf.js"></script>
+  <script src="js/booking.js"></script>
+</body>
+</html>

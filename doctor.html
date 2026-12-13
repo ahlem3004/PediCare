@@ -1,0 +1,40 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Fiche pédiatre — PediCare</title>
+  <meta name="description" content="Fiche détaillée du pédiatre de démonstration : coordonnées du cabinet, horaires, avis des parents et réservation de créneau.">
+  <meta name="theme-color" content="#2563EB">
+  <link rel="icon" href="assets/img/favicon.svg" type="image/svg+xml">
+  <link rel="stylesheet" href="css/style.css">
+  <link rel="stylesheet" href="css/components.css">
+  <link rel="stylesheet" href="css/responsive.css">
+</head>
+<body>
+  <div id="layout-header"></div>
+
+  <main>
+    <section class="section section--pale" style="padding-top:34px;padding-bottom:76px">
+      <div class="container" id="doctorProfile"></div>
+    </section>
+  </main>
+
+  <div id="layout-footer"></div>
+
+  <script src="assets/vendor/lucide.min.js"></script>
+  <script src="js/core.js"></script>
+  <script src="js/entities.js"></script>
+  <script src="js/storage.js"></script>
+  <script src="js/services.js"></script>
+  <script src="js/ui.js"></script>
+  <script src="js/layout.js"></script>
+  <script src="js/doctors.js"></script>
+  <script>
+    document.addEventListener("DOMContentLoaded", () => {
+      PC.layout.init("pédiatres");
+      PC.doctorsDirectory.renderProfile();
+    });
+  </script>
+</body>
+</html>

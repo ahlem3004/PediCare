@@ -1,41 +1,344 @@
 <!DOCTYPE html>
 <html lang="fr">
 <head>
-  <meta charset="UTF-8"><meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>PediCare — Rendez-vous pédiatriques à Tiaret</title>
-  <link rel="preconnect" href="https://fonts.googleapis.com">
-  <link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700;800&family=Manrope:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>PediCare — La santé de votre enfant, notre priorité · Tiaret</title>
+  <meta name="description" content="PediCare, plateforme de gestion des rendez-vous pédiatriques à Tiaret : trouvez un pédiatre, réservez un créneau et recevez votre fiche de confirmation PDF. Projet universitaire de démonstration.">
+  <meta name="theme-color" content="#2563EB">
+  <link rel="icon" href="assets/img/favicon.svg" type="image/svg+xml">
   <link rel="stylesheet" href="css/style.css">
+  <link rel="stylesheet" href="css/components.css">
+  <link rel="stylesheet" href="css/responsive.css">
 </head>
 <body>
-<header class="topbar">
-  <a class="brand" href="#"><span class="brand-icon">✚</span><span>Pedi<span>Care</span><small>La santé de vos enfants</small></span></a>
-  <nav><a href="#home">Accueil</a><a href="#doctors">Nos pédiatres</a><a href="#how">Comment ça marche</a></nav>
-  <div class="nav-actions"><button class="btn btn-light" id="secretaryArea">Espace secrétaire</button><a class="btn btn-primary" href="#doctors">Prendre rendez-vous <span>↗</span></a></div>
-</header>
-<main>
-<section class="hero" id="home">
-  <div class="hero-copy"><div class="eyebrow"><span class="pulse"></span> VOTRE SANTÉ, NOTRE PRIORITÉ</div>
-    <h1>Grandir en bonne santé,<br><em>en toute confiance.</em></h1>
-    <p>Une plateforme simple et rassurante pour trouver un pédiatre à Tiaret et organiser les rendez-vous de votre enfant en quelques clics.</p>
-    <div class="hero-actions"><a class="btn btn-primary btn-lg" href="#doctors">Découvrir les pédiatres <span>→</span></a><a class="text-link" href="#how">Comment ça marche ?</a></div>
-    <div class="hero-stats"><div><b>Simple</b><small>Réservation rapide</small></div><i></i><div><b>Pratique</b><small>Planning organisé</small></div><i></i><div><b>Local</b><small>À Tiaret</small></div></div>
-  </div>
-  <div class="hero-art"><div class="art-blob"></div><div class="art-card art-top"><span>♡</span><div><b>Le bien-être avant tout</b><small>Un suivi adapté à chaque enfant</small></div></div>
-    <div class="doctor-illustration"><div class="sun"></div><div class="person-head">☺</div><div class="person-body"><span>✚</span></div><div class="kid-head">☺</div><div class="kid-body"></div><div class="plant">✿</div></div>
-    <div class="art-card art-bottom"><span class="check">✓</span><div><b>Rendez-vous confirmé</b><small>Votre tranquillité, notre mission</small></div></div>
-    <div class="float-cross">✚</div><div class="float-heart">♡</div>
-  </div>
-</section>
-<section class="section" id="doctors">
-  <div class="section-heading"><div><div class="eyebrow">UN ACCOMPAGNEMENT DE PROXIMITÉ</div><h2>Trouvez votre <em>pédiatre</em></h2><p>Découvrez les profils de démonstration des pédiatres disponibles à Tiaret.</p></div><div class="count-pill"><span id="doctorCount">3</span> profils démo</div></div>
-  <div class="filters"><label class="searchbox">⌕ <input id="searchDoctor" placeholder="Rechercher un pédiatre..."></label><select id="districtFilter"><option value="">Tous les quartiers</option><option>Centre-ville</option><option>Frenda Road</option><option>Hai Essalem</option></select></div>
-  <div class="doctor-grid" id="doctorGrid"></div>
-</section>
-<section class="how-section" id="how"><div class="eyebrow">EN QUELQUES ÉTAPES</div><h2>Un rendez-vous, <em>sans complication.</em></h2><div class="steps"><article><span>01</span><h3>Choisissez un pédiatre</h3><p>Consultez les profils et les informations des cabinets.</p></article><article><span>02</span><h3>Consultez le planning</h3><p>Repérez un créneau disponible selon vos besoins.</p></article><article><span>03</span><h3>Confirmez le rendez-vous</h3><p>Renseignez les informations et obtenez votre confirmation.</p></article></div></section>
-</main>
-<footer><a class="brand" href="#"><span class="brand-icon">✚</span><span>Pedi<span>Care</span><small>La santé de vos enfants</small></span></a><p>Projet universitaire · Données fictives de démonstration · Tiaret, Algérie</p></footer>
-<div class="modal-backdrop" id="modalBackdrop"><div class="modal" role="dialog" aria-modal="true"><button class="modal-close" id="closeModal">×</button><div id="modalContent"></div></div></div>
-<div class="toast" id="toast"></div>
-<script src="js/doctors.js"></script><script src="js/appointments.js"></script><script src="js/auth.js"></script><script src="js/main.js"></script>
-</body></html>
+  <div id="layout-header"></div>
+
+  <main>
+    <!-- ================= HERO ================= -->
+    <section class="hero">
+      <div class="container hero-inner">
+        <div class="hero-copy">
+          <span class="eyebrow">Pédiatrie de proximité · Tiaret</span>
+          <h1>La santé de votre enfant,<br><em>notre priorité.</em></h1>
+          <p>
+            PediCare réunit les pédiatres de la wilaya de Tiaret sur une seule plateforme :
+            trouvez le bon praticien, choisissez un créneau réellement disponible et recevez
+            une confirmation officielle en quelques minutes. Simple, rassurant, pensé pour les parents.
+          </p>
+          <div class="hero-cta">
+            <a class="btn btn-primary btn-lg" href="doctors.html">
+              <i data-lucide="stethoscope" class="ic"></i> Trouver un pédiatre
+            </a>
+            <a class="btn btn-outline btn-lg" href="#how">
+              <i data-lucide="play" class="ic"></i> Découvrir PediCare
+            </a>
+          </div>
+          <ul class="hero-trust">
+            <li><i data-lucide="shield-check" class="ic"></i> Créneaux contrôlés</li>
+            <li><i data-lucide="file-check-2" class="ic"></i> Confirmation PDF</li>
+            <li><i data-lucide="key-round" class="ic"></i> Code de vérification</li>
+          </ul>
+          <div class="hero-stats">
+            <div><b data-count="6">6</b><small>Pédiatres de démonstration</small></div>
+            <div><b><span data-today>—</span></b><small>Créneaux ouverts chaque jour</small></div>
+            <div><b>4</b><small>Espaces dédiés</small></div>
+          </div>
+        </div>
+
+        <div class="hero-visual">
+          <div class="hero-art-frame">
+            <img src="assets/img/hero-pediatrician.png" alt="Illustration d'une pédiatre rassurante accompagnant un enfant" width="1024" height="1024">
+            <span class="hero-badge-demo">Illustration & données de démonstration</span>
+          </div>
+          <div class="hero-float hero-float--a">
+            <span class="ficon"><i data-lucide="calendar-check" class="ic"></i></span>
+            <div><b>Rendez-vous confirmé</b><small>Fiche PDF + code unique</small></div>
+          </div>
+          <div class="hero-float hero-float--b">
+            <span class="ficon teal"><i data-lucide="clock" class="ic"></i></span>
+            <div><b>Créneau disponible</b><small>Vérifié en temps réel</small></div>
+          </div>
+          <div class="hero-float hero-float--c">
+            <span class="ficon"><i data-lucide="heart-pulse" class="ic"></i></span>
+            <div><b>Suivi personnalisé</b><small>Pour chaque enfant</small></div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ================= BANDEAU DE CONFIANCE ================= -->
+    <section class="trust-strip">
+      <div class="container trust-strip-inner">
+        <div class="trust-item"><i data-lucide="stethoscope" class="ic"></i><div><b>Pédiatres vérifiés</b><small>Profils validés par l'administration</small></div></div>
+        <div class="trust-item"><i data-lucide="calendar-clock" class="ic"></i><div><b>Disponibilités réelles</b><small>Planning mis à jour automatiquement</small></div></div>
+        <div class="trust-item"><i data-lucide="file-badge-2" class="ic"></i><div><b>Fiche de confirmation</b><small>PDF professionnel sécurisé</small></div></div>
+        <div class="trust-item"><i data-lucide="users-round" class="ic"></i><div><b>Pensé pour les familles</b><small>Interface simple et rassurante</small></div></div>
+      </div>
+    </section>
+
+    <!-- ================= ACCÈS RAPIDES AUX COMPTES ================= -->
+    <section class="section section--white" id="comptes" style="padding-bottom:0">
+      <div class="container">
+        <div class="account-strip">
+          <div class="account-strip-copy">
+            <span class="eyebrow">Vous êtes professionnel de santé ?</span>
+            <h2 class="section-title" style="font-size:clamp(22px,2.4vw,30px)">Rejoignez la plateforme <em>PediCare</em></h2>
+            <p class="section-sub" style="margin-top:10px;font-size:14px">
+              Deux parcours distincts : les pédiatres créent leur espace de consultation, les secrétaires rejoignent le cabinet d'un pédiatre partenaire.
+            </p>
+          </div>
+          <div class="account-strip-actions">
+            <a class="btn btn-primary" href="register.html?role=pediatre">
+              <i data-lucide="stethoscope" class="ic"></i> Créer un compte pédiatre
+            </a>
+            <a class="btn btn-teal" href="register.html?role=secretaire">
+              <i data-lucide="clipboard-list" class="ic"></i> Créer un compte secrétaire
+            </a>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ================= PÉDIATRES ================= -->
+    <section class="section section--pale" id="doctors">
+      <div class="container">
+        <div class="section-head">
+          <div>
+            <span class="eyebrow">Annuaire de démonstration</span>
+            <h2 class="section-title">Trouvez votre <em>pédiatre à Tiaret</em></h2>
+            <p class="section-sub">
+              Six profils de démonstration représentatifs des cabinets de la wilaya.
+              Recherchez par nom, filtrez par quartier ou par spécialité.
+            </p>
+          </div>
+          <div class="pill-demo"><i data-lucide="flask-conical" class="ic" style="width:13px;height:13px"></i> Données fictives — aucun médecin réel</div>
+        </div>
+
+        <div class="doctor-toolbar">
+          <label class="search-field">
+            <i data-lucide="search" class="ic"></i>
+            <input type="search" id="doctorSearch" placeholder="Rechercher un pédiatre par nom, spécialité, quartier…" aria-label="Rechercher un pédiatre">
+          </label>
+          <div class="select-field">
+            <i data-lucide="map-pin" class="ic"></i>
+            <select id="districtFilter" aria-label="Filtrer par quartier"></select>
+          </div>
+          <div class="select-field">
+            <i data-lucide="stethoscope" class="ic"></i>
+            <select id="specialtyFilter" aria-label="Filtrer par spécialité"></select>
+          </div>
+          <div class="toolbar-count" id="doctorCount"></div>
+        </div>
+
+        <div class="doctor-grid" id="doctorGrid"></div>
+
+        <div class="doctors-footer">
+          <a class="btn btn-outline" href="doctors.html" id="doctorsMore">
+            <i data-lucide="users" class="ic"></i> Afficher tous les pédiatres
+          </a>
+          <p class="field-hint">
+            <i data-lucide="info" class="ic" style="width:13px;height:13px;vertical-align:-2px"></i>
+            Chaque carte propose « Voir les informations », « Prendre rendez-vous » et « Compte secrétaire » associé au praticien.
+          </p>
+        </div>
+      </div>
+    </section>
+
+    <!-- ================= COMMENT ÇA MARCHE ================= -->
+    <section class="section section--white" id="how">
+      <div class="container">
+        <div class="section-head section-head--center">
+          <span class="eyebrow eyebrow--center">Un parcours en 3 étapes</span>
+          <h2 class="section-title">Un rendez-vous, <em>sans complication</em></h2>
+          <p class="section-sub">De la recherche du pédiatre à la confirmation PDF, tout se fait en ligne, en quelques clics et sans appel téléphonique.</p>
+        </div>
+        <div class="steps-grid" id="stepsGrid"></div>
+      </div>
+    </section>
+
+    <!-- ================= AVANTAGES / VISION ================= -->
+    <section class="section section--pale" id="features">
+      <div class="container features-layout">
+        <div class="vision-card">
+          <span class="eyebrow">Notre engagement</span>
+          <h3>Rendre la pédiatrie de Tiaret plus accessible.</h3>
+          <p>
+            Entre les appels sans réponse et les déplacements inutiles, organiser une consultation
+            pour un enfant peut devenir stressant. PediCare rassemble les informations utiles
+            et les disponibilités des cabinets dans une expérience claire, pour les parents comme
+            pour les équipes médicales.
+          </p>
+          <div class="vision-metrics">
+            <div class="vision-metric"><b data-count="6">6</b><small>Pédiatres référencés (démo)</small></div>
+            <div class="vision-metric"><b data-count="4">4</b><small>Espaces utilisateurs</small></div>
+            <div class="vision-metric"><b data-count="21">21</b><small>Jours de planning</small></div>
+            <div class="vision-metric"><b>PDF</b><small>Confirmation vérifiable</small></div>
+          </div>
+          <div class="vision-note">
+            <i data-lucide="info" class="ic"></i>
+            Toutes les statistiques et données affichées sur cette page sont fictives et destinées à la démonstration.
+          </div>
+        </div>
+        <div>
+          <span class="eyebrow">Pourquoi PediCare</span>
+          <h2 class="section-title">Une plateforme pensée <em>pour la vie réelle</em></h2>
+          <div class="feature-list" id="featureList"></div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ================= STATISTIQUES ================= -->
+    <section class="stats-band">
+      <div class="container">
+        <div class="stats-grid">
+          <div class="stat-block"><b data-count="6">6</b><p>Pédiatres partenaires</p><small>Profils de démonstration</small></div>
+          <div class="stat-block"><b data-count="6" data-suffix="">6</b><p>Quartiers couverts</p><small>Centre-ville · Hai Essalem · Frenda…</small></div>
+          <div class="stat-block"><b data-count="21" data-suffix="">21</b><p>Jours de planning</p><small>Créneaux ouverts automatiquement</small></div>
+          <div class="stat-block"><b>100<span>%</span></b><p>Frontend · HTML, CSS, JS</p><small>Aucun serveur, aucune base réelle</small></div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ================= TÉMOIGNAGES ================= -->
+    <section class="section section--white" id="temoignages">
+      <div class="container">
+        <div class="section-head">
+          <div>
+            <span class="eyebrow">Ce que disent les familles</span>
+            <h2 class="section-title">Une expérience <em>rassurante</em></h2>
+            <p class="section-sub">Retours fictifs de parents utilisés pour la présentation du projet universitaire.</p>
+          </div>
+          <span class="pill-demo"><i data-lucide="info" class="ic" style="width:13px;height:13px"></i> Témoignages fictifs</span>
+        </div>
+        <div class="testimonials" id="testimonialGrid"></div>
+      </div>
+    </section>
+
+    <!-- ================= CTA ================= -->
+    <section class="cta-band">
+      <div class="container cta-inner">
+        <div>
+          <h2>Prêt à réserver le prochain rendez-vous de votre enfant ?</h2>
+          <p>Créez votre espace parent, ajoutez votre enfant et choisissez un créneau disponible chez le pédiatre de votre choix.</p>
+        </div>
+        <div class="cta-actions">
+          <a class="btn btn-white btn-lg" href="register.html"><i data-lucide="user-plus" class="ic"></i> Créer un compte parent</a>
+          <a class="btn btn-outline btn-lg" href="login.html"><i data-lucide="log-in" class="ic"></i> Se connecter</a>
+        </div>
+      </div>
+    </section>
+
+    <!-- ================= À PROPOS ================= -->
+    <section class="section section--white" id="about">
+      <div class="container about-grid">
+        <div>
+          <span class="eyebrow">À propos du projet</span>
+          <h2 class="section-title">Une plateforme de démonstration <em>pensée comme un vrai produit</em></h2>
+          <p class="section-sub">
+            PediCare est un projet universitaire développé en HTML5, CSS3 et JavaScript pur.
+            L'objectif : concevoir l'expérience complète de prise de rendez-vous pédiatrique
+            dans la wilaya de Tiaret, en respectant les diagrammes UML du cahier des charges.
+          </p>
+          <div class="about-points">
+            <div class="about-point"><span class="ic-wrap"><i data-lucide="layers" class="ic"></i></span><div><b>Architecture calquée sur le diagramme de classes</b> — utilisateurs, enfants, créneaux, rendez-vous, évaluations, services et observateurs de notification.</div></div>
+            <div class="about-point"><span class="ic-wrap"><i data-lucide="workflow" class="ic"></i></span><div><b>Tous les cas d'utilisation implémentés</b> — recherche, réservation, vérification du code, suivi, évaluation et validation administrative.</div></div>
+            <div class="about-point"><span class="ic-wrap"><i data-lucide="database" class="ic"></i></span><div><b>Persistance locale</b> — les données de démonstration sont conservées dans le navigateur (localStorage), sans aucun backend.</div></div>
+          </div>
+        </div>
+        <div class="grid-2">
+          <div class="card card-pad">
+            <span class="kpi-icon"> <i data-lucide="target" class="ic"></i></span>
+            <h3 style="font-size:16px;margin-top:14px">Notre objectif</h3>
+            <p style="font-size:13px;color:var(--muted);line-height:1.75;margin-top:8px">Offrir une expérience de réservation simple, fiable et professionnelle aux familles de Tiaret.</p>
+          </div>
+          <div class="card card-pad">
+            <span class="kpi-icon teal"><i data-lucide="heart-handshake" class="ic"></i></span>
+            <h3 style="font-size:16px;margin-top:14px">Notre approche</h3>
+            <p style="font-size:13px;color:var(--muted);line-height:1.75;margin-top:8px">Placer la confiance et la clarté au centre de chaque interaction médicale.</p>
+          </div>
+          <div class="card card-pad">
+            <span class="kpi-icon violet"><i data-lucide="graduation-cap" class="ic"></i></span>
+            <h3 style="font-size:16px;margin-top:14px">Contexte universitaire</h3>
+            <p style="font-size:13px;color:var(--muted);line-height:1.75;margin-top:8px">Projet de fin d'études, présenté dans le cadre d'une soutenance académique.</p>
+          </div>
+          <div class="card card-pad">
+            <span class="kpi-icon amber"><i data-lucide="lock" class="ic"></i></span>
+            <h3 style="font-size:16px;margin-top:14px">Sécurité (démo)</h3>
+            <p style="font-size:13px;color:var(--muted);line-height:1.75;margin-top:8px">Les mots de passe sont hachés côté navigateur. Cette démonstration ne remplace pas une authentification de production.</p>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ================= CONTACT ================= -->
+    <section class="section section--pale" id="contact">
+      <div class="container">
+        <div class="section-head">
+          <div>
+            <span class="eyebrow">Nous contacter</span>
+            <h2 class="section-title">Une question ? <em>Écrivez-nous.</em></h2>
+            <p class="section-sub">L'équipe de démonstration vous répond via la boîte de réception de l'espace administrateur.</p>
+          </div>
+        </div>
+        <div class="contact-grid mt-32">
+          <div class="contact-info">
+            <div class="contact-item"><span class="c-icon"><i data-lucide="map-pin" class="ic"></i></span><div><b>Adresse</b><p>Cité administrative, Tiaret 14000, Algérie</p></div></div>
+            <div class="contact-item"><span class="c-icon"><i data-lucide="phone" class="ic"></i></span><div><b>Téléphone</b><p>+213 46 12 34 56</p></div></div>
+            <div class="contact-item"><span class="c-icon"><i data-lucide="mail" class="ic"></i></span><div><b>E-mail</b><p>contact@pedicare.dz</p></div></div>
+            <div class="notice-bar mt-8">
+              <i data-lucide="info" class="ic"></i>
+              <span><strong>Projet pédagogique :</strong> ce formulaire enregistre votre message localement, aucun e-mail réel n'est envoyé.</span>
+            </div>
+          </div>
+          <form class="contact-form-card" id="contactForm" novalidate>
+            <h3>Envoyer un message</h3>
+            <p data-contact-note>Tous les champs sont obligatoires.</p>
+            <div class="form-grid">
+              <div class="field">
+                <label for="f-contact-name">Nom complet <span class="req">*</span></label>
+                <input id="f-contact-name" name="name" placeholder="Votre nom">
+                <span class="field-error"><i data-lucide="circle-alert" class="ic"></i><span data-error-text></span></span>
+              </div>
+              <div class="field">
+                <label for="f-contact-email">Adresse e-mail <span class="req">*</span></label>
+                <input id="f-contact-email" name="email" type="email" placeholder="nom@exemple.dz">
+                <span class="field-error"><i data-lucide="circle-alert" class="ic"></i><span data-error-text></span></span>
+              </div>
+              <div class="field field--full">
+                <label for="f-contact-subject">Sujet <span class="req">*</span></label>
+                <input id="f-contact-subject" name="subject" placeholder="Objet de votre message">
+                <span class="field-error"><i data-lucide="circle-alert" class="ic"></i><span data-error-text></span></span>
+              </div>
+              <div class="field field--full">
+                <label for="f-contact-message">Message <span class="req">*</span></label>
+                <textarea id="f-contact-message" name="message" rows="4" placeholder="Décrivez votre demande…"></textarea>
+                <span class="field-error"><i data-lucide="circle-alert" class="ic"></i><span data-error-text></span></span>
+              </div>
+              <div class="field field--full">
+                <button class="btn btn-primary" type="submit"><i data-lucide="send" class="ic"></i> Envoyer le message</button>
+              </div>
+            </div>
+            <div class="demo-note"><i data-lucide="shield-check" class="ic"></i> Démonstration : le message est stocké dans le navigateur et visible dans l'espace administrateur.</div>
+          </form>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <div id="layout-footer"></div>
+
+  <script src="assets/vendor/lucide.min.js"></script>
+  <script src="js/core.js"></script>
+  <script src="js/entities.js"></script>
+  <script src="js/storage.js"></script>
+  <script src="js/services.js"></script>
+  <script src="js/ui.js"></script>
+  <script src="js/layout.js"></script>
+  <script src="js/doctors.js"></script>
+  <script src="js/main.js"></script>
+  <script>
+    document.addEventListener("DOMContentLoaded", () => PC.home.init());
+  </script>
+</body>
+</html>

@@ -1,0 +1,5 @@
+# Dépendances et artefacts locaux (le projet est statique, aucune dépendance requise)
+node_modules/
+.DS_Store
+Thumbs.db
+*.log

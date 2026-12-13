@@ -1,7 +1,7 @@
 /* ==========================================================================
    PediCare — auth.js
    Connexion, inscription (parent / pédiatre / secrétaire) et vérification de
-   contact. Formulaires réels, validation côté navigateur, données locales.
+   contact. Formulaires réels, validation côté navigateur, sessions côté serveur.
    ========================================================================== */
 PC.authUI = (() => {
   const U = PC.util;
@@ -132,8 +132,8 @@ PC.authUI = (() => {
       PC.ui.open({
         size: "sm",
         title: "Mot de passe oublié",
-        body: `<div class="notice-bar">${icon("info")}<span>Cette plateforme est une <strong>démonstration frontend</strong> : aucun e-mail de réinitialisation n'est envoyé.</span></div>
-          <p class="mt-16" style="font-size:13px;color:var(--muted);line-height:1.7">Utilisez le mot de passe de démonstration <b>${PC.config.demoPassword}</b> pour tous les comptes, ou créez un nouveau compte depuis la page d'inscription.</p>`,
+        body: `<div class="notice-bar">${icon("info")}<span>Projet de démonstration : <strong>aucun e-mail de réinitialisation n'est envoyé</strong> (aucun fournisseur de messagerie n'est configuré).</span></div>
+          <p class="mt-16" style="font-size:13px;color:var(--muted);line-height:1.7">Utilisez le mot de passe de démonstration <b>${PC.config.demoPassword}</b> pour les comptes de démonstration, ou créez un nouveau compte depuis la page d'inscription. Un changement de mot de passe se fait depuis votre espace, une fois connecté.</p>`,
         foot: `<a class="btn btn-primary" href="register.html">Créer un compte</a>`
       });
     });

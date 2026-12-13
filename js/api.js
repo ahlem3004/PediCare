@@ -13,6 +13,12 @@
 PC.api = (() => {
   const BASE = "/api/v1";
   let requestCounter = 0;
+  /**
+   * État de la dernière requête : `true` si le serveur a répondu (même par une
+   * erreur métier), `false` en cas d'échec réseau, `null` avant tout appel.
+   */
+  let onlineState = null;
+  const isOnline = () => onlineState;
 
   class ApiError extends Error {
     constructor(status, payload, path) {
@@ -69,6 +75,7 @@ PC.api = (() => {
       });
     } catch (error) {
       clearTimeout(timer);
+      onlineState = false;
       if (error.name === "AbortError") {
         throw new ApiError(0, { code: "TIMEOUT", message: "Le serveur met trop de temps à répondre. Réessayez." }, path);
       }
@@ -78,6 +85,7 @@ PC.api = (() => {
       }, path);
     }
     clearTimeout(timer);
+    onlineState = true;
 
     if (response.status === 204) return null;
 
@@ -190,9 +198,19 @@ PC.api = (() => {
 
   const health = () => get("/health");
 
+  /** Test explicite de disponibilité (utilisé par l'écran de démarrage). */
+  const probe = async () => {
+    try {
+      await get("/health", { timeout: 6000 });
+      return true;
+    } catch (_error) {
+      return false;
+    }
+  };
+
   return {
     BASE, ApiError, request, get, post, patch, put, del,
     auth, directory, appointments, children, planning, notifications,
-    me, evaluation, admin, patients, contact, health
+    me, evaluation, admin, patients, contact, health, probe, isOnline
   };
 })();

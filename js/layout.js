@@ -110,8 +110,8 @@ PC.layout = (() => {
               ${brand("La santé des enfants à Tiaret")}
               <p>PediCare centralise la prise de rendez-vous entre les parents, les pédiatres et les secrétariats médicaux de la wilaya de Tiaret. Un projet universitaire de démonstration, conçu comme une véritable plateforme.</p>
               <div class="footer-badges">
-                <span>${icon("shield-check")} Données locales</span>
-                <span>${icon("codesandbox")} Frontend uniquement</span>
+                <span>${icon("shield-check")} Base PostgreSQL sécurisée</span>
+                <span>${icon("server")} API Node.js authentifiée</span>
                 <span>${icon("map-pin")} Tiaret, DZ</span>
               </div>
             </div>

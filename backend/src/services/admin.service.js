@@ -195,7 +195,8 @@ class AdminService {
     const db = getPrisma();
     const today = time.toISODate();
 
-    const [usersByRole, appointmentsByStatus, todayAppointments, revenue, last14Days, pendingDoctors, evaluations] = await Promise.all([
+    const [usersByRole, appointmentsByStatus, todayAppointments, revenue, last14Days, pendingDoctors, evaluations,
+      childrenCount, slotStats, notificationCount] = await Promise.all([
       db.user.groupBy({ by: ['role'], _count: { _all: true } }),
       db.appointment.groupBy({ by: ['status'], _count: { _all: true } }),
       db.appointment.count({ where: { date: time.isoToDate(today), status: { in: ['PENDING', 'CONFIRMED'] } } }),
@@ -209,6 +210,10 @@ class AdminService {
       `,
       db.pediatrician.count({ where: { validationStatus: 'PENDING' } }),
       db.evaluation.aggregate({ _avg: { rating: true }, _count: { _all: true } }),
+      db.child.count(),
+      // Créneaux : total publié et nombre encore libre.
+      getPrisma().appointmentSlot.groupBy({ by: ['status'], _count: { _all: true } }),
+      getPrisma().notification.count(),
     ]);
 
     const roleCounts = Object.fromEntries(usersByRole.map((row) => [row.role, row._count._all]));
@@ -230,6 +235,9 @@ class AdminService {
         cancelled: statusCounts.CANCELLED || 0,
         today: todayAppointments,
       },
+      children: childrenCount,
+      slots: Object.fromEntries(slotStats.map((row) => [row.status, row._count._all])),
+      notifications: notificationCount,
       revenue: revenue._sum.fee || 0,
       evaluations: { count: evaluations._count._all, average: evaluations._avg.rating ? Math.round(evaluations._avg.rating * 10) / 10 : null },
       pendingDoctorRequests: pendingDoctors,

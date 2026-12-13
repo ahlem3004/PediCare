@@ -447,10 +447,13 @@ PC.parentDashboard = (() => {
               </div>
             </div>
             <div class="panel">
-              <div class="panel-head"><h3>${icon("database")} Données de démonstration</h3></div>
+              <div class="panel-head"><h3>${icon("shield-check")} Sécurité du compte</h3></div>
               <div class="panel-body" style="font-size:12.5px;color:var(--muted);line-height:1.7">
                 <p>Compte créé le ${U.formatDate(user.createdAt)}. Dernière connexion : ${user.lastLoginAt ? U.relative(user.lastLoginAt) : "—"}.</p>
-                <button class="btn btn-danger btn-sm mt-16" data-reset-demo>${icon("rotate-ccw")} Réinitialiser les données de démonstration</button>
+                <p>Vos données médicales et vos rendez-vous sont enregistrés sur le serveur de la
+                  plateforme (base PostgreSQL), et non dans votre navigateur. Elles vous suivent
+                  donc d'un appareil à l'autre.</p>
+                <p>Un changement de mot de passe ferme automatiquement vos autres sessions ouvertes.</p>
               </div>
             </div>
           </div>
@@ -676,18 +679,6 @@ PC.parentDashboard = (() => {
     shell.route(shell.currentView);
   }
 
-  async function resetDemo() {
-    const ok = await PC.ui.confirm({
-      title: "Réinitialiser les données ?",
-      message: "Toutes les données de démonstration (comptes, rendez-vous, enfants, évaluations) seront restaurées à leur état initial. Vous serez déconnecté.",
-      confirmLabel: "Réinitialiser", tone: "danger", icon: "rotate-ccw"
-    });
-    if (!ok) return;
-    PC.db.reset();
-    PC.ui.toast("Données de démonstration réinitialisées.", "success");
-    setTimeout(() => { window.location.href = "login.html"; }, 700);
-  }
-
   /* --------------------------- Délégation --------------------------- */
   function bindDelegation() {
     document.addEventListener("click", (e) => {
@@ -723,8 +714,6 @@ PC.parentDashboard = (() => {
         shell.route(shell.currentView);
         return;
       }
-      const reset = target("data-reset-demo");
-      if (reset) { resetDemo(); return; }
       const logoutBtn = e.target.closest("[data-logout]");
       if (logoutBtn) return;
     });

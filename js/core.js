@@ -8,7 +8,7 @@ PC.config = {
   appName: "PediCare",
   city: "Tiaret",
   country: "Algérie",
-  demoPassword: "Demo1234",
+  demoPassword: "Pedicare2026", // identique au seed serveur (SEED_DEMO_PASSWORD)
   seedVersion: "2026.12.1",
   dbKey: "pedicare_db_v1",
   sessionKey: "pedicare_session_v1",

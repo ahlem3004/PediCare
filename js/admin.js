@@ -129,11 +129,14 @@ PC.adminDashboard = (() => {
                 </div>
               </div>
               <div class="panel">
-                <div class="panel-head"><h3>${icon("database")} Données locales</h3></div>
+                <div class="panel-head"><h3>${icon("database")} État du système</h3></div>
                 <div class="panel-body" style="font-size:12px;color:var(--muted);line-height:1.7">
-                  <p>Stockage : <b>localStorage</b> · ${PC.db.stats().sizeLabel}</p>
-                  <p>Réinitialisé le : ${PC.db.stats().seededAt ? U.formatDate(PC.db.stats().seededAt) : "—"}</p>
-                  <button class="btn btn-danger btn-sm mt-16" data-reset-demo>${icon("rotate-ccw")} Réinitialiser la démo</button>
+                  <p>Stockage : <b>PostgreSQL</b> (source de vérité)</p>
+                  <p>API : <b>${PC.api && PC.api.isOnline && PC.api.isOnline() ? "connectée" : "hors ligne"}</b></p>
+                  <p>Rôles et droits vérifiés côté serveur à chaque requête.</p>
+                  <p class="mt-16">Pour régénérer le jeu de démonstration, utilisez la commande
+                    <code>npm run db:reset</code> sur le serveur : elle reconstruit le schéma et
+                    recharge les données fictives.</p>
                 </div>
               </div>
             </div>
@@ -347,26 +350,32 @@ PC.adminDashboard = (() => {
       title: "Paramètres",
       subtitle: "Configuration de la démonstration",
       render: () => {
-        const st = PC.db.stats();
+        const online = PC.api && typeof PC.api.isOnline === "function" ? PC.api.isOnline() : null;
+        const st = systemStats || { users: 0, children: 0, slots: 0, appointments: 0, evaluations: 0, notifications: 0 };
         return `
-          <div class="view-head"><div><h2>Paramètres de la plateforme</h2><p>Informations sur la démonstration et la gestion des données.</p></div></div>
+          <div class="view-head"><div><h2>Paramètres de la plateforme</h2><p>État du stockage, de l'API et rappels d'exploitation.</p></div></div>
           <div class="dash-grid dash-grid--1-1">
             <div class="panel">
-              <div class="panel-head"><h3>${icon("database")} Données de démonstration</h3></div>
+              <div class="panel-head"><h3>${icon("database")} Système de données</h3></div>
               <div class="panel-body">
                 <div class="recap-grid" style="grid-template-columns:1fr 1fr">
-                  <div class="recap-item"><small>Comptes</small><b>${st.users}</b></div>
-                  <div class="recap-item"><small>Enfants</small><b>${st.children}</b></div>
-                  <div class="recap-item"><small>Créneaux</small><b>${st.slots}</b></div>
-                  <div class="recap-item"><small>Rendez-vous</small><b>${st.appointments}</b></div>
-                  <div class="recap-item"><small>Évaluations</small><b>${st.evaluations}</b></div>
-                  <div class="recap-item"><small>Notifications</small><b>${st.notifications}</b></div>
-                  <div class="recap-item"><small>Taille du stockage</small><b>${st.sizeLabel}</b></div>
-                  <div class="recap-item"><small>Initialisé le</small><b>${st.seededAt ? U.formatDate(st.seededAt) : "—"}</b></div>
+                  <div class="recap-item"><small>Source de vérité</small><b>PostgreSQL</b></div>
+                  <div class="recap-item"><small>API</small><b>${online === null ? "—" : online ? "Connectée" : "Hors ligne"}</b></div>
+                  <div class="recap-item"><small>Comptes</small><b data-stat="users">${st.users}</b></div>
+                  <div class="recap-item"><small>Enfants</small><b data-stat="children">${st.children}</b></div>
+                  <div class="recap-item"><small>Créneaux</small><b data-stat="slots">${st.slots}</b></div>
+                  <div class="recap-item"><small>Rendez-vous</small><b data-stat="appointments">${st.appointments}</b></div>
+                  <div class="recap-item"><small>Évaluations</small><b data-stat="evaluations">${st.evaluations}</b></div>
+                  <div class="recap-item"><small>Notifications</small><b data-stat="notifications">${st.notifications}</b></div>
                 </div>
-                <div class="flex gap-8 mt-24" style="display:flex;gap:8px;flex-wrap:wrap">
-                  <button class="btn btn-outline" data-view-storage>${icon("code-2")} Voir le JSON stocké</button>
-                  <button class="btn btn-danger" data-reset-demo>${icon("rotate-ccw")} Réinitialiser toutes les données</button>
+                <div class="alert alert--info mt-24" style="font-size:12.5px;line-height:1.7">
+                  ${icon("info")}
+                  <div>
+                    <b>Réinitialisation de la démonstration</b><br>
+                    Les données ne sont plus stockées dans le navigateur : toute restauration passe par
+                    la commande serveur <code>npm run db:reset</code> (schéma reconstruit, jeu fictif rechargé).
+                    Une opération destructrice n'est volontairement pas exposée depuis l'interface web.
+                  </div>
                 </div>
               </div>
             </div>
@@ -375,9 +384,11 @@ PC.adminDashboard = (() => {
                 <div class="panel-head"><h3>${icon("info")} À propos de la plateforme</h3></div>
                 <div class="panel-body" style="font-size:12.5px;color:var(--muted);line-height:1.8">
                   <p><b style="color:var(--navy)">PediCare</b> — plateforme de démonstration universitaire.</p>
-                  <p>Technologies : HTML5, CSS3, JavaScript ES6+ (aucun framework).</p>
-                  <p>Persistance : localStorage du navigateur.</p>
-                  <p>PDF : bibliothèque jsPDF.</p>
+                  <p>Interface : HTML5, CSS3, JavaScript ES6+ (aucun framework).</p>
+                  <p>Serveur : Node.js / Express, API REST <code>/api/v1</code>.</p>
+                  <p>Persistance : PostgreSQL (source de vérité unique).</p>
+                  <p>Sécurité : sessions HTTP-only, rôles et périmètres vérifiés côté serveur.</p>
+                  <p>PDF : bibliothèque jsPDF, générée côté navigateur.</p>
                   <p>Version des données : ${PC.config.seedVersion}</p>
                 </div>
               </div>
@@ -394,6 +405,7 @@ PC.adminDashboard = (() => {
           </div>`;
       },
       mount: () => {
+        loadSystemStats();
         const btn = document.querySelector("[data-view-storage]");
         if (btn) btn.addEventListener("click", () => {
           const data = PC.db.snapshot();
@@ -494,16 +506,35 @@ PC.adminDashboard = (() => {
     shell.route(shell.currentView);
   }
 
-  async function resetDemo() {
-    const ok = await PC.ui.confirm({
-      title: "Réinitialiser la démonstration ?",
-      message: "Toutes les données seront restaurées (comptes, rendez-vous, créneaux, évaluations). Vous serez déconnecté.",
-      confirmLabel: "Réinitialiser", tone: "danger", icon: "rotate-ccw"
-    });
-    if (!ok) return;
-    PC.db.reset();
-    PC.ui.toast("Données réinitialisées. Redirection…", "success");
-    setTimeout(() => { window.location.href = "login.html"; }, 800);
+  /**
+   * Statistiques réelles du serveur. Les valeurs sont écrites directement dans
+   * le panneau (pas de re-rendu global) : la vue reste stable pendant le
+   * chargement et aucun chiffre du cache navigateur n'est affiché.
+   */
+  let systemStats = null;
+  async function loadSystemStats() {
+    if (!PC.api || !PC.api.admin) return;
+    try {
+      const payload = await PC.api.admin.dashboard();
+      const data = payload.data || payload;
+      systemStats = {
+        users: data.users?.total ?? 0,
+        children: data.children ?? 0,
+        slots: data.slots
+          ? Object.values(data.slots).reduce((sum, n) => sum + n, 0)
+          : (data.appointmentSlots ?? 0),
+        appointments: data.appointments?.total ?? 0,
+        evaluations: data.evaluations?.count ?? 0,
+        notifications: data.notifications ?? 0,
+      };
+      Object.entries(systemStats).forEach(([key, value]) => {
+        const el = document.querySelector(`[data-stat="${key}"]`);
+        if (el) el.textContent = String(value);
+      });
+    } catch (_e) {
+      // En cas d'échec, afficher un tiret plutôt qu'un faux zéro.
+      document.querySelectorAll("[data-stat]").forEach((el) => { el.textContent = "—"; });
+    }
   }
 
   function bindDelegation() {
@@ -541,7 +572,6 @@ PC.adminDashboard = (() => {
         });
         return;
       }
-      if (e.target.closest("[data-reset-demo]")) resetDemo();
     });
   }
 

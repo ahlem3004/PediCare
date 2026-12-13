@@ -224,7 +224,7 @@ model Schedule {
 
   pediatrician Pediatrician @relation(fields: [pediatricianUserId], references: [userId], onDelete: Cascade, onUpdate: Cascade)
 
-  @@unique([pediatricianUserId, weekday], name: "schedule_doctor_weekday_key")
+  @@unique([pediatricianUserId, weekday], map: "schedule_doctor_weekday_key")
   @@map("schedules")
 }
 

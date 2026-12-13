@@ -65,6 +65,9 @@ const createApp = ({ withStatic = true } = {}) => {
         'object-src': ["'none'"],
       },
     },
+    // HSTS n'a de sens qu'en HTTPS : l'activer en développement ferait
+    // mémoriser le navigateur sur http://localhost et casserait la démo.
+    strictTransportSecurity: config.isProduction ? { maxAge: 31536000, includeSubDomains: true } : false,
     crossOriginEmbedderPolicy: false,
     crossOriginResourcePolicy: { policy: 'cross-origin' },
   }));

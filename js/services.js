@@ -76,25 +76,19 @@
       try { return JSON.parse(localStorage.getItem(PC.config.sessionKey) || "null"); } catch (e) { return null; }
     }
 
-    login(email, password, expectedRole = null) {
-      const normalizedEmail = String(email || "").trim().toLowerCase();
-      const user = repos.users.findBy((u) => u.email.toLowerCase() === normalizedEmail);
-      if (!user) return { ok: false, error: "Aucun compte ne correspond à cette adresse e-mail." };
-      if (!U.verifyPassword(password, user.passwordHash)) return { ok: false, error: "Mot de passe incorrect. Réessayez." };
-      if (user.status === "pending") {
-        return { ok: false, error: "Votre compte pédiatre est en attente de validation par l'administrateur." };
-      }
-      if (user.status === "rejected") return { ok: false, error: "Votre demande d'inscription a été refusée. Contactez l'administrateur." };
-      if (user.status === "suspended") return { ok: false, error: "Ce compte est suspendu. Contactez l'administrateur." };
-      if (expectedRole && user.role !== expectedRole) {
-        return { ok: false, error: `Ce compte est un compte « ${PC.config.roleLabels[user.role]} ». Utilisez l'espace correspondant.` };
-      }
-      localStorage.setItem(PC.config.sessionKey, JSON.stringify({ userId: user.id, role: user.role, loggedInAt: new Date().toISOString() }));
-      repos.users.update(user.id, { lastLoginAt: new Date().toISOString() });
-      bus.emit("auth:login", user);
-      this.listeners.forEach((fn) => fn(user));
-      return { ok: true, user: PC.UserFactory.from(repos.users.find(user.id)) };
+    /**
+     * L'authentification est exclusivement gérée par le serveur.
+     * Cette méthode conservée pour compatibilité d'API refuse toute connexion
+     * locale : aucun mot de passe n'est comparé dans le navigateur, et aucune
+     * session n'est créée sans cookie serveur.
+     */
+    login() {
+      return {
+        ok: false,
+        error: "L'authentification se fait sur le serveur. Utilisez le formulaire de connexion rechargé."
+      };
     }
+
 
     logout() {
       localStorage.removeItem(PC.config.sessionKey);
